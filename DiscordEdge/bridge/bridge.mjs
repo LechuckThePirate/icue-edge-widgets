@@ -407,9 +407,24 @@ async function handleCommand(msg, client) {
 // without Discord or a Discord application.
 const DEMO = process.argv.some((a) => a === '--demo' || a.startsWith('--demo='));
 
+// Invented avatars for the demo: initials on a colour, drawn as an inline SVG
+// (no downloads, no real people).
+const DEMO_COLORS = ['#e5484d', '#f76b15', '#ffb224', '#46a758', '#12a594', '#0090ff', '#6e56cf', '#d6409f', '#8d8d86'];
+function demoAvatar(name, n = 0) {
+  const words = String(name).replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).filter(Boolean);
+  const ini = (words.length > 1 ? words[0][0] + words[1][0] : (words[0] || '?').slice(0, 2)).toUpperCase();
+  let h = n;
+  for (const c of String(name)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const bg = DEMO_COLORS[h % DEMO_COLORS.length];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" fill="${bg}"/>` +
+    `<circle cx="104" cy="22" r="58" fill="#fff" opacity=".12"/>` +
+    `<text x="64" y="64" dy=".35em" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="52" font-weight="700" fill="#fff">${ini}</text></svg>`;
+  return 'data:image/svg+xml,' + encodeURIComponent(svg);
+}
+
 function startDemo() {
   const fake = (id, name, extra = {}) => ({
-    id, name, avatar: `https://cdn.discordapp.com/embed/avatars/${Number(id) % 6}.png`,
+    id, name, avatar: demoAvatar(name),
     selfMute: false, selfDeaf: false, serverMute: false, serverDeaf: false,
     volume: 100, localMute: false, speaking: false, isMe: false, ...extra,
   });
@@ -443,15 +458,15 @@ function startDemo() {
   let k = 0;
   setInterval(() => {
     const [title, body] = msgs[k++ % msgs.length];
-    state.notifications.unshift({ id: String(Date.now()), title, body, icon: `https://cdn.discordapp.com/embed/avatars/${k % 6}.png`, channelId: 'x', ts: Date.now() });
+    state.notifications.unshift({ id: String(Date.now()), title, body, icon: demoAvatar(title.split(' (')[0]), channelId: 'x', ts: Date.now() });
     state.notifications.length = Math.min(state.notifications.length, MAX_NOTIFICATIONS);
     broadcast();
   }, 8000);
 }
 
 const DEMO_GUILDS = [
-  { id: 'g1', name: 'Los del WoW', icon: 'https://cdn.discordapp.com/embed/avatars/0.png' },
-  { id: 'g2', name: 'La Taberna', icon:'https://cdn.discordapp.com/embed/avatars/2.png' },
+  { id: 'g1', name: 'Los del WoW', icon: demoAvatar('Los del WoW') },
+  { id: 'g2', name: 'La Taberna', icon: demoAvatar('La Taberna') },
   { id: 'g3', name: 'Amigos', icon: '' },
 ];
 const DEMO_CHANNELS = {
@@ -467,7 +482,7 @@ function demoCommand(msg, reply) {
       id, name, stage: false, position: i,
       members: id === state.channel?.id
         ? state.members.slice(0, 8).map((m) => ({ id: m.id, name: m.name, avatar: m.avatar }))
-        : Array.from({ length: (id.charCodeAt(1) * 7) % 4 }, (_, k) => ({ id: id + k, name: 'Usuario ' + k, avatar: `https://cdn.discordapp.com/embed/avatars/${k % 6}.png` })),
+        : Array.from({ length: (id.charCodeAt(1) * 7) % 4 }, (_, k) => ({ id: id + k, name: 'Usuario ' + k, avatar: demoAvatar('Usuario ' + k, id.charCodeAt(1)) })),
     }));
     return reply({ type: 'channels', guildId: msg.guildId, data: list });
   }

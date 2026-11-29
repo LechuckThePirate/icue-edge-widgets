@@ -14,13 +14,17 @@ Todos los textos están en español y los colores se pueden cambiar en los ajust
 
 ## Capturas
 
-Capturas con los datos de prueba de cada widget, al tamaño real de un hueco de la Edge.
+Capturas con los datos de prueba de cada widget, al tamaño real de un hueco de la Edge. Los avatares de Discord son inventados.
 
 | DiscordEdge | HardwareEdge |
 |---|---|
 | <img src="docs/screenshots/discordedge.png" width="420" alt="DiscordEdge: canal de voz con los avatares de quien habla, botones de micro y sonido, y menciones"> | <img src="docs/screenshots/hardwareedge.png" width="420" alt="HardwareEdge: temperatura, carga y ventiladores de CPU y GPU"> |
 | **SystemEdge** | **FpsEdge** |
 | <img src="docs/screenshots/systemedge.png" width="420" alt="SystemEdge: uso de RAM, frecuencia, latencias, programas y discos"> | <img src="docs/screenshots/fpsedge.png" width="420" alt="FpsEdge: FPS, media, 1 % bajo y gráfica de la sesión con el corte de un Alt-Tab"> |
+
+**DiscordEdge en tamaño S**: botones pequeños y avatares tan grandes como quepan. Quien habla crece y se ilumina en verde.
+
+<img src="docs/screenshots/discordedge-s.png" width="840" alt="DiscordEdge en tamaño S: micro y sonido a la izquierda y catorce avatares en dos filas, con los que hablan más grandes">
 
 **MixerEdge**
 
