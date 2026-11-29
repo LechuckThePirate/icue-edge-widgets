@@ -33,6 +33,8 @@ Los puentes solo escuchan en `127.0.0.1` y rechazan las conexiones de páginas w
 
 ## Instalar un widget
 
+Los `.icuewidget` ya empaquetados están en [Releases](https://github.com/LechuckThePirate/icue-edge-widgets/releases/latest). Si lo descargas de ahí, sáltate el paso 1.
+
 1. Empaquétalo con la CLI oficial de Corsair. El script la descarga con `npx`:
 
    ```powershell
