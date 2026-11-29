@@ -144,7 +144,8 @@ function startFps(p) {
 // FreeSync (e.g. 121 while the game draws 103). The SystemEdge bridge measures the
 // frames the foreground app really presents with Intel PresentMon and sends them
 // once per second; when that feed is alive it replaces iCUE's numbers.
-var PM_URL = 'ws://127.0.0.1:47824';
+// ?port=NNNN in the page URL is only for development previews in a browser.
+var PM_URL = 'ws://127.0.0.1:' + ((location.search.match(/[?&]port=([0-9]+)/) || [])[1] || '47824');
 var pm = null;              // last {pid, exe, name, fps, measuring, ts}
 var pmReceivedAt = 0;
 var pmLastPositive = 0;

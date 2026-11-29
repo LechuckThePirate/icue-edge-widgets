@@ -12,7 +12,8 @@ pluginSensorsdataproviderEvents = {
   onInitialized: onPluginReady,
 };
 
-var BRIDGE_URL = 'ws://127.0.0.1:47824';
+// ?port=NNNN in the page URL is only for development previews in a browser.
+var BRIDGE_URL = 'ws://127.0.0.1:' + ((location.search.match(/[?&]port=([0-9]+)/) || [])[1] || '47824');
 var RECONNECT_MS = 3000;
 var HISTORY_LEN = 90;
 var GB = 1024 * 1024 * 1024;

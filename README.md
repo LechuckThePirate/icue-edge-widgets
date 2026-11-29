@@ -12,6 +12,20 @@ Widgets de iCUE para la pantalla táctil **CORSAIR XENEON EDGE**. Son widgets HT
 
 Todos los textos están en español y los colores se pueden cambiar en los ajustes de cada widget en iCUE.
 
+## Capturas
+
+Capturas con los datos de prueba de cada widget, al tamaño real de un hueco de la Edge.
+
+| DiscordEdge | HardwareEdge |
+|---|---|
+| <img src="docs/screenshots/discordedge.png" width="420" alt="DiscordEdge: canal de voz con los avatares de quien habla, botones de micro y sonido, y menciones"> | <img src="docs/screenshots/hardwareedge.png" width="420" alt="HardwareEdge: temperatura, carga y ventiladores de CPU y GPU"> |
+| **SystemEdge** | **FpsEdge** |
+| <img src="docs/screenshots/systemedge.png" width="420" alt="SystemEdge: uso de RAM, frecuencia, latencias, programas y discos"> | <img src="docs/screenshots/fpsedge.png" width="420" alt="FpsEdge: FPS, media, 1 % bajo y gráfica de la sesión con el corte de un Alt-Tab"> |
+
+**MixerEdge**
+
+<img src="docs/screenshots/mixeredge.png" width="840" alt="MixerEdge: un deslizador de volumen por app con su nivel de sonido y su salida de audio">
+
 ## Cómo funciona
 
 ```
