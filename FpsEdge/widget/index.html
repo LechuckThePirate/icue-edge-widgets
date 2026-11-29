@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>'FpsEdge'</title>
+  <link rel="icon" type="image/svg+xml" href="resources/icon.svg" />
+
+  <meta name="x-icue-property" content="fpsTarget" data-label="'FPS objetivo (Hz de tu monitor)'" data-type="slider" data-default="60" data-min="30" data-max="360" data-step="1" data-unit-label="'FPS'" />
+  <meta name="x-icue-property" content="graphSeconds" data-label="'Segundos en la gr\u00e1fica'" data-type="slider" data-default="120" data-min="30" data-max="300" data-step="10" data-unit-label="'s'" />
+  <meta name="x-icue-property" content="showSystem" data-label="'Mostrar GPU y CPU'" data-type="switch" data-default="true" />
+  <meta name="x-icue-property" content="gpuTempSensor" data-label="'GPU: temperatura'" data-type="sensors-combobox" data-default="''" />
+  <meta name="x-icue-property" content="gpuLoadSensor" data-label="'GPU: carga'" data-type="sensors-combobox" data-default="''" />
+  <meta name="x-icue-property" content="cpuTempSensor" data-label="'CPU: temperatura'" data-type="sensors-combobox" data-default="''" />
+  <meta name="x-icue-property" content="cpuLoadSensor" data-label="'CPU: carga'" data-type="sensors-combobox" data-default="''" />
+  <meta name="x-icue-property" content="showLastSession" data-label="'Mostrar la \u00faltima partida al salir del juego'" data-type="switch" data-default="true" />
+  <meta name="x-icue-property" content="ignoreApps" data-label="'Apps que no son juegos (separadas por comas)'" data-type="textfield" data-default="''" />
+
+  <meta name="x-icue-property" content="textColor" data-label="'Color del texto'" data-type="color" data-default="'#ffffff'" />
+  <meta name="x-icue-property" content="accentColor" data-label="'Color de acento'" data-type="color" data-default="'#f5a524'" />
+  <meta name="x-icue-property" content="backgroundColor" data-label="'Color de fondo'" data-type="color" data-default="'#000000'" />
+  <meta name="x-icue-property" content="transparency" data-label="'Transparencia del fondo'" data-type="slider" data-default="100" data-min="0" data-max="100" data-step="1" data-unit-label="'%'" />
+
+  <script type="application/json" id="x-icue-groups">
+  [
+    { "title": "'FpsEdge'", "properties": ["fpsTarget", "graphSeconds", "showSystem", "showLastSession", "ignoreApps"], "info": "'Verde: en el objetivo o por encima. Amarillo: por encima del 75 %. Rojo: por debajo.'" },
+    { "title": "'Sensores de GPU y CPU'", "properties": ["gpuTempSensor", "gpuLoadSensor", "cpuTempSensor", "cpuLoadSensor"], "info": "'Si dejas un sensor vac\u00edo, el widget elige uno autom\u00e1ticamente.'" },
+    { "title": "'Personalizaci\u00f3n'", "properties": ["textColor", "accentColor", "backgroundColor", "transparency"] }
+  ]
+  </script>
+
+  <link rel="stylesheet" type="text/css" href="styles/widget.css" />
+</head>
+<body>
+  <div class="widget-root">
+    <div class="widget-background" aria-hidden="true"></div>
+
+    <div class="layout">
+      <section class="hero">
+        <div class="game">
+          <span class="live-dot" id="liveDot"></span>
+          <span class="game-name" id="gameName">Esperando un juego</span>
+        </div>
+        <div class="fps-big"><span class="fps-num" id="fpsNum">--</span><span class="fps-unit">FPS</span></div>
+        <div class="hero-sub" id="heroSub"></div>
+      </section>
+
+      <section class="graph-box">
+        <svg class="graph" id="graph" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="fillGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="currentColor" stop-opacity="0.45" />
+              <stop offset="1" stop-color="currentColor" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          <path class="g-area" id="gArea" d="" fill="url(#fillGrad)" />
+          <line class="g-target" id="gTarget" x1="0" x2="100" y1="0" y2="0" />
+          <line class="g-avg" id="gAvg" x1="0" x2="100" y1="0" y2="0" />
+          <path class="g-cuts" id="gCuts" d="" />
+          <path class="g-line" id="gLine" d="" />
+        </svg>
+        <div class="g-label g-max" id="gMax"></div>
+        <div class="g-label g-target-label" id="gTargetLabel"></div>
+      </section>
+
+      <section class="stats">
+        <div class="stat"><span class="stat-label">Media</span><span class="stat-val" id="sAvg">--</span></div>
+        <div class="stat"><span class="stat-label">1 % bajo</span><span class="stat-val" id="sLow">--</span></div>
+        <div class="stat"><span class="stat-label">M&#237;n</span><span class="stat-val" id="sMin">--</span></div>
+        <div class="stat"><span class="stat-label">M&#225;x</span><span class="stat-val" id="sMax">--</span></div>
+      </section>
+
+      <section class="sys" id="sys">
+        <div class="chip"><span class="chip-label">GPU</span><span class="chip-val" id="gpuLoad">--</span><span class="chip-val dim" id="gpuTemp"></span></div>
+        <div class="chip"><span class="chip-label">CPU</span><span class="chip-val" id="cpuLoad">--</span><span class="chip-val dim" id="cpuTemp"></span></div>
+      </section>
+    </div>
+  </div>
+
+  <script src="scripts/widget.js"></script>
+</body>
+</html>

@@ -1,0 +1,622 @@
+// FpsEdge: FPS panel for the XENEON EDGE.
+// Uses the iCUE FPS plugin (widgetbuilder.fpsdataprovider:Fps:1.0) for FPS and the
+// foreground game, and the Sensors plugin for GPU/CPU load and temperature.
+// iCUE only reports FPS while a 3D app (Direct3D/Vulkan/OpenGL) is in the
+// foreground; outside games the widget shows a summary of the last session.
+
+// iCUE API binding: bare assignment on purpose (see iCUE widget docs).
+icueEvents = {
+  onDataUpdated: onIcueDataUpdated,
+  onICUEInitialized: onIcueInitialized,
+};
+pluginFpsdataproviderEvents = { onInitialized: onFpsPluginReady };
+pluginSensorsdataproviderEvents = { onInitialized: onSensorsPluginReady };
+
+var PAUSE_AFTER_MS = 3000;       // out of the game this long = paused (graph gets a cut)
+var SESSION_END_MS = 30 * 60000; // no play for 30 min (or another game) ends the session
+var MIN_SAVED_SAMPLES = 30;     // shorter sessions are not saved as "last session"
+var MAX_SESSION_SAMPLES = 6 * 3600;
+var SAVED_GRAPH_POINTS = 150;
+
+var $ = function (id) { return document.getElementById(id); };
+
+// ---------------------------------------------------------------- iCUE properties
+function getIcueProperty(name) {
+  if (typeof window !== 'undefined' && Object.prototype.hasOwnProperty.call(window, name)) {
+    var v = window[name];
+    if (v !== undefined && v !== null && v !== '') return v;
+  }
+  try {
+    var v2 = Function('return typeof ' + name + ' !== "undefined" ? ' + name + ' : undefined')();
+    if (v2 !== undefined && v2 !== null && v2 !== '') return v2;
+  } catch (e) { /* not injected (browser) */ }
+  return undefined;
+}
+function prop(name, fallback) {
+  var v = getIcueProperty(name);
+  return v === undefined ? fallback : v;
+}
+function clampRange(v, min, max, d) {
+  v = Number(v);
+  if (!Number.isFinite(v)) return d;
+  return Math.max(min, Math.min(max, v));
+}
+
+function applyStyles() {
+  var root = document.documentElement;
+  var tc = prop('textColor', '#ffffff');
+  var ac = prop('accentColor', '#f5a524');
+  var bg = prop('backgroundColor', '#000000');
+  root.style.setProperty('--text-color', typeof tc === 'string' ? tc : '#ffffff');
+  root.style.setProperty('--accent-color', typeof ac === 'string' ? ac : '#f5a524');
+  root.style.setProperty('--bg-color', typeof bg === 'string' ? bg : '#000000');
+  root.style.setProperty('--bg-opacity', clampRange(prop('transparency', 100), 0, 100, 100) / 100);
+  document.body.classList.toggle('no-sys', prop('showSystem', true) === false);
+}
+
+function onIcueDataUpdated() { applyStyles(); applySensorChoices(); render(); }
+function onIcueInitialized() { onIcueDataUpdated(); }
+
+// ---------------------------------------------------------------- persistence
+function storageKey() {
+  var id = getIcueProperty('uniqueId');
+  return 'fpsedge:' + (id || 'browser');
+}
+function loadLastSession() {
+  try {
+    var data = JSON.parse(localStorage.getItem(storageKey()) || '{}');
+    return data.lastSession || null;
+  } catch (e) { return null; }
+}
+function saveLastSession(s) {
+  try {
+    var data = JSON.parse(localStorage.getItem(storageKey()) || '{}');
+    data.lastSession = s;
+    localStorage.setItem(storageKey(), JSON.stringify(data));
+  } catch (e) { /* storage unavailable */ }
+}
+
+// The session in progress is also stored, so it survives iCUE reloading the
+// widget (changing settings, importing another widget, restarting iCUE).
+function saveCurrent() {
+  try {
+    var data = JSON.parse(localStorage.getItem(storageKey()) || '{}');
+    data.current = session ? {
+      game: session.game, start: session.start, lastSeen: session.lastSeen, cuts: session.cuts,
+      samples: session.samples, timeline: session.timeline,
+    } : null;
+    localStorage.setItem(storageKey(), JSON.stringify(data));
+  } catch (e) { /* storage unavailable */ }
+}
+function loadCurrent() {
+  try {
+    var c = JSON.parse(localStorage.getItem(storageKey()) || '{}').current;
+    if (!c || !Array.isArray(c.samples) || Date.now() - c.lastSeen > SESSION_END_MS) return null;
+    c.paused = true;               // resumes (with a cut) when the game is back in front
+    return c;
+  } catch (e) { return null; }
+}
+
+// ---------------------------------------------------------------- FPS state
+var fpsPlugin = null;
+var curFps = 0;
+var available = false;
+var processName = '';
+var session = loadCurrent();  // { game, start, samples: [], timeline: [], lastSeen, cuts, paused }
+var lastSession = loadLastSession();
+
+function onFpsPluginReady() {
+  var p = window.plugins && window.plugins.Fpsdataprovider;
+  if (p) startFps(p);
+}
+
+var fpsStarted = false;
+function startFps(p) {
+  if (fpsStarted) return;
+  fpsStarted = true;
+  fpsPlugin = p;
+  var pending = {};
+  var next = 1;
+  p.asyncResponse.connect(function (id, value) { var cb = pending[id]; if (cb) { delete pending[id]; cb(value); } });
+  function ask(method, cb) { var id = next++; pending[id] = cb; p[method](id); }
+  // iCUE data is only used while the PresentMon measurement is not available.
+  p.fpsUpdated.connect(function (fps) { if (!pmFresh()) curFps = Number(fps) || 0; });
+  p.fpsAvailabilityChanged.connect(function (av) {
+    if (pmFresh()) return;
+    if (av && !available) startWarmup();
+    available = !!av;
+    render();
+  });
+  p.processChanged.connect(function (name) {
+    if (pmFresh()) return;
+    name = String(name || '');
+    if (name !== processName) startWarmup();
+    processName = name;
+    render();
+  });
+  ask('getFpsAvailable', function (v) { if (pmFresh()) return; available = !!v; if (available) startWarmup(); render(); });
+  ask('getCurrentFps', function (v) { if (!pmFresh()) curFps = Number(v) || 0; });
+  ask('getCurrentProcess', function (v) { if (!pmFresh()) { processName = String(v || ''); render(); } });
+}
+
+// ---------------------------------------------------------------- PresentMon FPS (SystemEdge bridge)
+// iCUE reports the desktop refresh rate for borderless-windowed games with
+// FreeSync (e.g. 121 while the game draws 103). The SystemEdge bridge measures the
+// frames the foreground app really presents with Intel PresentMon and sends them
+// once per second; when that feed is alive it replaces iCUE's numbers.
+var PM_URL = 'ws://127.0.0.1:47824';
+var pm = null;              // last {pid, exe, name, fps, measuring, ts}
+var pmReceivedAt = 0;
+var pmLastPositive = 0;
+var PM_HOLD_MS = 2500;      // an empty reading shorter than this does not pause the game
+function pmFresh() { return pm && pm.measuring && Date.now() - pmReceivedAt < 2500; }
+
+function connectPm() {
+  var sock;
+  try { sock = new WebSocket(PM_URL); } catch (e) { setTimeout(connectPm, 5000); return; }
+  sock.onmessage = function (ev) {
+    var msg;
+    try { msg = JSON.parse(ev.data); } catch (e) { return; }
+    if (!msg || msg.type !== 'fps' || !msg.data) return;
+    var d = msg.data;
+    pmReceivedAt = Date.now();
+    pm = d;
+    if (!d.measuring) return;
+    var now = Date.now();
+    var name = String(d.name || d.exe || '');
+    var fps = Number(d.fps) || 0;
+    if (name !== processName) { processName = name; pmLastPositive = 0; startWarmup(); }
+    if (fps > 0) {
+      // coming back after a real pause (not a one-off empty reading): warm up again
+      if (!available && now - pmLastPositive > PM_HOLD_MS) startWarmup();
+      pmLastPositive = now;
+      available = true;
+      curFps = fps;
+    } else if (now - pmLastPositive > PM_HOLD_MS) {
+      available = false;                 // really stopped drawing (alt-tab, menu, minimised)
+      curFps = 0;
+    }
+    // else: a single empty second while playing; keep the last value
+  };
+  sock.onclose = function () { setTimeout(connectPm, 5000); };
+  sock.onerror = function () {};
+}
+connectPm();
+
+// When a game window becomes active again iCUE's first readings are bogus
+// (typically 1 FPS) because it has not measured enough frames yet. Readings
+// during this warm-up window are ignored.
+var WARMUP_MS = 3000;
+var warmUntil = 0;
+function startWarmup() { warmUntil = Date.now() + WARMUP_MS; }
+function warming() { return Date.now() < warmUntil; }
+
+// A reading this far below the session average (e.g. 1-2 FPS in a 80 FPS game)
+// is a measurement glitch, not a real frame drop.
+function isGlitch(fps) {
+  if (!session || session.samples.length < 10) return fps <= 1;
+  var st = statsOf(session.samples);
+  return st.avg > 20 && fps <= Math.max(2, st.avg * 0.05);
+}
+
+// Apps that draw with the GPU (so iCUE reports FPS for them) but are not games:
+// browsers, Electron apps, launchers... While one of them is in front the game
+// session is paused instead of being replaced. Matched against iCUE's process
+// name (the exe's file description), whole name or first words.
+var NOT_GAMES = [
+  'claude', 'google chrome', 'chrome', 'microsoft edge', 'msedge', 'firefox', 'opera', 'brave', 'vivaldi',
+  'discord', 'telegram', 'whatsapp', 'microsoft teams', 'teams', 'outlook', 'spotify', 'youtube music',
+  'explorador de windows', 'windows explorer', 'explorer', 'icue', 'corsair', 'steam', 'steam client webhelper',
+  'battle.net', 'blizzard battle.net', 'epic games launcher', 'curseforge', 'overwolf', 'wago', 'wago app', 'zygor',
+  'visual studio code', 'code', 'cursor', 'rider', 'visual studio', 'antigravity', 'windows terminal', 'terminal',
+  'windows powershell', 'powershell', 'obs', 'obs studio', 'plex', 'vlc media player', 'potplayer', 'media player',
+  'amd software', 'radeon software', 'nvidia', 'configuración', 'settings', 'fotos', 'photos', 'capcut', 'xbox',
+];
+
+function ignoredList() {
+  var extra = String(prop('ignoreApps', '') || '').split(',').map(function (s) { return s.trim().toLowerCase(); });
+  return NOT_GAMES.concat(extra.filter(Boolean));
+}
+
+function isIgnored(name) {
+  var n = String(name || '').trim().toLowerCase();
+  if (!n) return false;
+  return ignoredList().some(function (x) { return n === x || n.indexOf(x + ' ') === 0 || n.indexOf(x + ':') === 0; });
+}
+
+function isPlaying() {
+  return available && curFps > 0 && !warming() && !isGlitch(curFps) && !isIgnored(processName);
+}
+
+// Another game only replaces the current session after being in front this long,
+// so briefly focusing some other 3D app does not wipe the session.
+var SWITCH_AFTER_MS = 10000;
+var switchCandidate = null;       // { game, since }
+
+// A session is one game. Leaving the game (alt-tab, menus outside the game window,
+// a short break) only pauses it: coming back to the same game resumes the same
+// session and marks the cut in the graph with a gap (null in the timeline).
+// The session ends when a different game is played or after SESSION_END_MS idle.
+function tick() {
+  var now = Date.now();
+  var playing = isPlaying();
+  if (session && available && (warming() || isGlitch(curFps))) {
+    session.lastSeen = now;              // still in the game: keep the session alive
+  }
+  if (playing && session && session.game !== (processName || 'Juego')) {
+    var other = processName || 'Juego';
+    if (!switchCandidate || switchCandidate.game !== other) switchCandidate = { game: other, since: now };
+    if (now - switchCandidate.since < SWITCH_AFTER_MS) playing = false;   // not yet: treat as away
+    else endSession();
+  } else if (playing) {
+    switchCandidate = null;
+  }
+  if (playing) {
+    var game = processName || 'Juego';
+    switchCandidate = null;
+    if (!session) {
+      session = { game: game, start: now, samples: [], timeline: [], lastSeen: now, cuts: 0 };
+    } else if (session.paused) {
+      session.timeline.push(null);       // mark the cut
+      session.cuts++;
+    }
+    session.paused = false;
+    session.lastSeen = now;
+    if (session.samples.length < MAX_SESSION_SAMPLES) {
+      session.samples.push(curFps);
+      session.timeline.push(curFps);
+    }
+    if (session.samples.length % 60 === 0) saveSnapshot();
+    if (session.samples.length % 15 === 0) saveCurrent();
+  } else if (session) {
+    if (!session.paused && now - session.lastSeen > PAUSE_AFTER_MS) {
+      session.paused = true;
+      saveSnapshot();
+      saveCurrent();
+    }
+    if (now - session.lastSeen > SESSION_END_MS) endSession();
+  }
+  render();
+}
+setInterval(tick, 1000);
+
+function snapshotOf(s) {
+  var st = statsOf(s.samples);
+  return {
+    game: s.game,
+    start: s.start,
+    end: s.lastSeen,
+    played: s.samples.length * 1000,
+    cuts: s.cuts,
+    avg: st.avg, min: st.min, max: st.max, low: st.low,
+    graph: downsample(s.timeline, SAVED_GRAPH_POINTS),
+  };
+}
+
+// Keeps the last session safe even if iCUE or the PC is closed mid-session.
+function saveSnapshot() {
+  if (!session || session.samples.length < MIN_SAVED_SAMPLES) return;
+  lastSession = snapshotOf(session);
+  saveLastSession(lastSession);
+}
+
+function endSession() {
+  if (!session) return;
+  saveSnapshot();
+  session = null;
+  saveCurrent();
+}
+
+function statsOf(samples) {
+  if (!samples.length) return null;
+  var sorted = samples.slice().sort(function (a, b) { return a - b; });
+  var sum = 0;
+  for (var i = 0; i < samples.length; i++) sum += samples[i];
+  return {
+    avg: sum / samples.length,
+    min: sorted[0],
+    max: sorted[sorted.length - 1],
+    // 1 % low over one-second samples: the FPS of the worst 1 % of seconds.
+    low: sorted[Math.floor(sorted.length * 0.01)],
+  };
+}
+
+// Averages a timeline into about n points, keeping the cuts (nulls).
+function downsample(arr, n) {
+  if (arr.length <= n) return arr.slice();
+  var out = [];
+  var step = arr.length / n;
+  for (var i = 0; i < n; i++) {
+    var a = Math.floor(i * step), b = Math.max(a + 1, Math.floor((i + 1) * step));
+    var s = 0, c = 0, cut = false;
+    for (var k = a; k < b; k++) {
+      if (arr[k] === null) cut = true; else { s += arr[k]; c++; }
+    }
+    if (cut && out.length && out[out.length - 1] !== null) out.push(null);
+    if (c) out.push(s / c);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- sensors (GPU / CPU)
+var sensors = { gpuLoad: '', gpuTemp: '', cpuLoad: '', cpuTemp: '' };
+var sensorValues = {};
+var GPU_RE = /radeon|geforce|rtx|gtx|nvidia|\barc\b|quadro|\bgpu\b/i;
+var CPU_RE = /ryzen|intel|core\s*(\(tm\))?\s*i\d|core\s*ultra|xeon|threadripper|athlon|\bcpu\b|processor/i;
+
+function onSensorsPluginReady() {
+  var p = window.plugins && window.plugins.Sensorsdataprovider;
+  if (p) startSensors(p);
+}
+
+var sensorsStarted = false;
+function startSensors(p) {
+  if (sensorsStarted) return;
+  sensorsStarted = true;
+  var pending = {};
+  var next = 1;
+  p.asyncResponse.connect(function (id, value) { var cb = pending[id]; if (cb) { delete pending[id]; cb(value); } });
+  function ask(method, args) {
+    return new Promise(function (resolve) {
+      var id = next++;
+      var t = setTimeout(function () { delete pending[id]; resolve(undefined); }, 5000);
+      pending[id] = function (v) { clearTimeout(t); resolve(v); };
+      p[method].apply(p, [id].concat(args || []));
+    });
+  }
+  p.sensorValueChanged.connect(function (id, value) {
+    var n = parseFloat(value);
+    if (Number.isFinite(n)) sensorValues[id] = n;
+  });
+  ask('getAllSensorIds').then(function (ids) {
+    ids = Array.isArray(ids) ? ids : [];
+    return Promise.all(ids.map(function (id) {
+      return Promise.all([ask('getSensorType', [id]), ask('getSensorKind', [id]), ask('getSensorName', [id]), ask('getSensorDeviceName', [id]), ask('getSensorValue', [id])])
+        .then(function (r) {
+          var v = parseFloat(r[4]);
+          if (Number.isFinite(v)) sensorValues[id] = v;
+          return { id: id, type: String(r[0] || ''), kind: String(r[1] || ''), name: String(r[2] || ''), device: String(r[3] || '') };
+        });
+    }));
+  }).then(pickSensors);
+}
+
+function pickSensors(list) {
+  function best(filter, score) {
+    var b = null, bs = -Infinity;
+    list.filter(filter).forEach(function (s, i) { var sc = score(s) - i * 0.001; if (sc > bs) { bs = sc; b = s; } });
+    return b ? b.id : '';
+  }
+  var isGpu = function (s) { return GPU_RE.test(s.device) || /^gpu-/.test(s.kind); };
+  var isCpu = function (s) { return CPU_RE.test(s.device) && !GPU_RE.test(s.device); };
+  sensors.gpuLoad = best(function (s) { return s.type === 'load' && isGpu(s); }, function (s) {
+    return (s.kind === 'gpu-load' ? 2 : 0) - (/memory|frame|video|bus/i.test(s.kind + ' ' + s.name) ? 3 : 0);
+  });
+  // Edge temperature: on Radeon cards the lower of the GPU temperatures (the other one is the hotspot).
+  sensors.gpuTemp = best(function (s) { return s.type === 'temperature' && isGpu(s) && !/mem/i.test(s.name + s.kind); }, function (s) {
+    return (/edge/i.test(s.name) ? 5 : 0) - (/hot\s*spot|junction/i.test(s.name) ? 5 : 0) - (sensorValues[s.id] || 0) * 0.01;
+  });
+  sensors.cpuLoad = best(function (s) { return s.type === 'load' && isCpu(s); }, function (s) {
+    return /core\s*#?\d/i.test(s.name) || s.kind === 'core' ? -2 : 0;
+  });
+  sensors.cpuTemp = best(function (s) { return s.type === 'temperature' && (isCpu(s) || s.kind === 'package'); }, function (s) {
+    return (s.kind === 'package' ? 3 : 0) + (/package|tctl|tdie/i.test(s.name) ? 1 : 0);
+  });
+  autoSensors = { gpuLoad: sensors.gpuLoad, gpuTemp: sensors.gpuTemp, cpuLoad: sensors.cpuLoad, cpuTemp: sensors.cpuTemp };
+  knownSensors = {};
+  list.forEach(function (s) { knownSensors[s.id] = true; });
+  applySensorChoices();
+}
+
+// The user's choice in iCUE settings wins; an empty choice means automatic.
+var autoSensors = null;
+var knownSensors = {};
+var SENSOR_PROPS = { gpuLoad: 'gpuLoadSensor', gpuTemp: 'gpuTempSensor', cpuLoad: 'cpuLoadSensor', cpuTemp: 'cpuTempSensor' };
+function applySensorChoices() {
+  if (!autoSensors) return;
+  Object.keys(SENSOR_PROPS).forEach(function (k) {
+    var chosen = prop(SENSOR_PROPS[k], '');
+    sensors[k] = (typeof chosen === 'string' && chosen && knownSensors[chosen]) ? chosen : autoSensors[k];
+  });
+  render();
+}
+
+// ---------------------------------------------------------------- rendering
+function fmtDuration(ms) {
+  var s = Math.max(0, Math.round(ms / 1000));
+  var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  if (h) return h + ' h ' + m + ' min';
+  if (m) return m + ' min ' + (sec < 10 ? '0' : '') + sec + ' s';
+  return sec + ' s';
+}
+
+function fmtAgo(ts) {
+  var m = Math.round((Date.now() - ts) / 60000);
+  if (m < 1) return 'ahora mismo';
+  if (m < 60) return 'hace ' + m + ' min';
+  var h = Math.round(m / 60);
+  if (h < 24) return 'hace ' + h + ' h';
+  return 'hace ' + Math.round(h / 24) + ' d';
+}
+
+function levelOf(fps) {
+  var target = clampRange(prop('fpsTarget', 60), 1, 1000, 60);
+  if (!Number.isFinite(fps) || fps <= 0) return 'none';
+  if (fps >= target * 0.98) return 'good';
+  if (fps >= target * 0.75) return 'warn';
+  return 'bad';
+}
+
+function setText(id, v) { var e = $(id); if (e.textContent !== v) e.textContent = v; }
+
+// series: FPS values with null where the game was left (a cut).
+function drawGraph(series, slots) {
+  var target = clampRange(prop('fpsTarget', 60), 1, 1000, 60);
+  // a cut at the very start of the visible window carries no information
+  while (series.length && series[0] === null) series = series.slice(1);
+  var values = series.filter(function (v) { return v !== null; });
+  var top = 1;
+  values.forEach(function (v) { if (v > top) top = v; });
+  top = Math.max(top * 1.12, target * 1.15);
+  var y = function (v) { return 40 - (Math.max(0, v) / top) * 38 - 1; };
+  var n = Math.max(slots, series.length);
+  var step = 100 / Math.max(1, n - 1);
+  var start = (n - series.length) * step;
+  var line = '', area = '', cuts = '';
+  var seg = [];
+  function flush() {
+    if (seg.length > 1) {
+      line += seg.map(function (p, i) { return (i ? 'L' : 'M') + p[0].toFixed(2) + ' ' + p[1].toFixed(2); }).join(' ') + ' ';
+      area += 'M' + seg[0][0].toFixed(2) + ' 40 ' + seg.map(function (p) { return 'L' + p[0].toFixed(2) + ' ' + p[1].toFixed(2); }).join(' ') +
+        ' L' + seg[seg.length - 1][0].toFixed(2) + ' 40 Z ';
+    }
+    seg = [];
+  }
+  series.forEach(function (v, i) {
+    var x = start + i * step;
+    if (v === null) {
+      flush();
+      cuts += 'M' + x.toFixed(2) + ' 0 L' + x.toFixed(2) + ' 40 ';
+    } else {
+      seg.push([x, y(v)]);
+    }
+  });
+  flush();
+  $('gLine').setAttribute('d', line);
+  $('gArea').setAttribute('d', area);
+  $('gCuts').setAttribute('d', cuts);
+  var ty = y(target).toFixed(2);
+  $('gTarget').setAttribute('y1', ty);
+  $('gTarget').setAttribute('y2', ty);
+  var st = values.length ? statsOf(values) : null;
+  var ay = st ? y(st.avg).toFixed(2) : '-10';
+  $('gAvg').setAttribute('y1', ay);
+  $('gAvg').setAttribute('y2', ay);
+  $('gAvg').style.display = st ? '' : 'none';
+  setText('gMax', Math.round(top) + '');
+  var tl = $('gTargetLabel');
+  tl.textContent = target + '';
+  tl.style.top = (Number(ty) / 40 * 100) + '%';
+}
+
+function renderStats(st) {
+  setText('sAvg', st ? Math.round(st.avg) + '' : '--');
+  setText('sLow', st ? Math.round(st.low) + '' : '--');
+  setText('sMin', st ? Math.round(st.min) + '' : '--');
+  setText('sMax', st ? Math.round(st.max) + '' : '--');
+  ['sAvg', 'sLow', 'sMin'].forEach(function (id) {
+    var v = st ? (id === 'sAvg' ? st.avg : id === 'sLow' ? st.low : st.min) : NaN;
+    $(id).dataset.level = levelOf(v);
+  });
+}
+
+function renderSystem() {
+  function val(id) { return id && Number.isFinite(sensorValues[id]) ? sensorValues[id] : NaN; }
+  var gl = val(sensors.gpuLoad), gt = val(sensors.gpuTemp), cl = val(sensors.cpuLoad), ct = val(sensors.cpuTemp);
+  setText('gpuLoad', Number.isFinite(gl) ? Math.round(gl) + '%' : '--');
+  setText('gpuTemp', Number.isFinite(gt) ? Math.round(gt) + '°' : '');
+  setText('cpuLoad', Number.isFinite(cl) ? Math.round(cl) + '%' : '--');
+  setText('cpuTemp', Number.isFinite(ct) ? Math.round(ct) + '°' : '');
+}
+
+function render() {
+  var body = document.body;
+  var playing = !!session && isPlaying();
+  var paused = !!session && !playing;
+  var showLast = !session && lastSession && prop('showLastSession', true) !== false;
+  body.dataset.mode = playing ? 'live' : paused ? 'paused' : showLast ? 'last' : 'idle';
+
+  if (session) {
+    var level = playing ? levelOf(curFps) : 'none';
+    body.dataset.level = level;
+    setText('gameName', session.game);
+    var sst = statsOf(session.samples);
+    setText('fpsNum', playing ? String(Math.round(curFps)) : (sst ? String(Math.round(sst.avg)) : '0'));
+    var played = fmtDuration(session.samples.length * 1000);
+    setText('heroSub', playing ? 'En partida · ' + played
+      : (available ? 'Volviendo al juego…' : 'En pausa · media · ' + played + ' jugado'));
+    var keep = Math.round(clampRange(prop('graphSeconds', 120), 30, 300, 120));
+    drawGraph(session.timeline.slice(-keep), keep);
+    renderStats(statsOf(session.samples));
+  } else if (showLast) {
+    body.dataset.level = levelOf(lastSession.avg);
+    setText('gameName', lastSession.game);
+    setText('fpsNum', String(Math.round(lastSession.avg)));
+    setText('heroSub', 'Última partida · media · ' + fmtDuration(lastSession.played || (lastSession.end - lastSession.start)) +
+      ' jugado · ' + fmtAgo(lastSession.end));
+    drawGraph(lastSession.graph || [], (lastSession.graph || []).length);
+    renderStats(lastSession);
+  } else {
+    body.dataset.level = 'none';
+    setText('gameName', 'Abre un juego para ver los FPS');
+    setText('fpsNum', '--');
+    setText('heroSub', processName ? 'En primer plano: ' + processName : '');
+    drawGraph([], 60);
+    renderStats(null);
+  }
+  renderSystem();
+}
+
+// ---------------------------------------------------------------- browser demo
+function signal() {
+  var fns = [];
+  return { connect: function (f) { fns.push(f); }, emit: function () { var a = arguments; fns.forEach(function (f) { f.apply(null, a); }); } };
+}
+function createMockFps() {
+  var p = { asyncResponse: signal(), fpsUpdated: signal(), fpsAvailabilityChanged: signal(), processChanged: signal() };
+  var t = 0, on = true;
+  function reply(id, v) { setTimeout(function () { p.asyncResponse.emit(id, v); }, 5); }
+  p.getFpsAvailable = function (r) { reply(r, on); };
+  p.getCurrentFps = function (r) { reply(r, 82); };
+  p.getCurrentProcess = function (r) { reply(r, 'World of Warcraft'); };
+  setInterval(function () {
+    t++;
+    var cycle = t % 50;                 // 30 s playing, 20 s alt-tabbed to Discord
+    var nowOn = cycle < 30;
+    if (nowOn !== on) {
+      on = nowOn;
+      p.processChanged.emit(on ? 'World of Warcraft' : 'Discord');
+      p.fpsAvailabilityChanged.emit(on);
+      if (on) { p.fpsUpdated.emit(1); return; }   // iCUE's bogus first reading
+    }
+    if (on) {
+      var dip = (t % 17 === 0) ? -35 : 0;
+      p.fpsUpdated.emit(Math.max(5, Math.round(78 + 14 * Math.sin(t / 6) + (Math.random() - 0.5) * 10 + dip)));
+    }
+  }, 1000);
+  return p;
+}
+function createMockSensors() {
+  var s = {
+    gl: ['load', 'gpu-load', 'Load', 'AMD Radeon RX 6750 XT', 62], gt: ['temperature', 'gpu-temp', 'Temp #2', 'AMD Radeon RX 6750 XT', 64],
+    gh: ['temperature', 'gpu-temp', 'Temp #1', 'AMD Radeon RX 6750 XT', 82], cl: ['load', 'default', 'Load', 'AMD Ryzen 9 5900X 12-Core Processor', 24],
+    ct: ['temperature', 'package', 'Package', 'AMD Ryzen 9 5900X 12-Core Processor', 70],
+  };
+  var p = { asyncResponse: signal(), sensorValueChanged: signal() };
+  function reply(id, v) { setTimeout(function () { p.asyncResponse.emit(id, v); }, 5); }
+  p.getAllSensorIds = function (r) { reply(r, Object.keys(s)); };
+  p.getSensorType = function (r, id) { reply(r, s[id][0]); };
+  p.getSensorKind = function (r, id) { reply(r, s[id][1]); };
+  p.getSensorName = function (r, id) { reply(r, s[id][2]); };
+  p.getSensorDeviceName = function (r, id) { reply(r, s[id][3]); };
+  p.getSensorValue = function (r, id) { reply(r, String(s[id][4])); };
+  setInterval(function () {
+    Object.keys(s).forEach(function (id) { p.sensorValueChanged.emit(id, String(s[id][4] + (Math.random() - 0.5) * 6)); });
+  }, 1000);
+  return p;
+}
+
+// ---------------------------------------------------------------- boot
+var bootAttempts = 0;
+function bootCheck() {
+  if (typeof pluginFpsdataprovider_initialized !== 'undefined' && pluginFpsdataprovider_initialized) onFpsPluginReady();
+  if (typeof pluginSensorsdataprovider_initialized !== 'undefined' && pluginSensorsdataprovider_initialized) onSensorsPluginReady();
+  if (typeof iCUE_initialized !== 'undefined' && iCUE_initialized) { onIcueInitialized(); return; }
+  if (bootAttempts < 15) { bootAttempts++; setTimeout(bootCheck, 100); return; }
+  onIcueInitialized();                   // plain browser (development)
+  startFps(createMockFps());
+  startSensors(createMockSensors());
+}
+applyStyles();
+render();
+bootCheck();

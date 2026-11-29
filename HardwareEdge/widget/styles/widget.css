@@ -1,0 +1,235 @@
+:root {
+  --u: 1vmin;
+
+  --text-color: #ffffff;
+  --accent-color: #f5a524;
+  --bg-color: #000000;
+  --bg-opacity: 1;
+  --warn: #ffd60a;
+  --hot: #f23f43;
+
+  --pad: calc(var(--u) * 4);
+  --gap: calc(var(--u) * 3);
+  --radius: calc(var(--u) * 4);
+  --font-hero: calc(var(--u) * 15);
+  --font-title: calc(var(--u) * 5);
+  --font-body: calc(var(--u) * 4.4);
+  --font-small: calc(var(--u) * 3.4);
+  --gauge: calc(var(--u) * 34);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  color: var(--text-color);
+  font-family: "Segoe UI", "Noto Sans", Arial, sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+[hidden] { display: none !important; }
+svg { display: block; }
+
+.widget-root { position: relative; width: 100%; height: 100%; }
+.widget-background { position: absolute; inset: 0; background: var(--bg-color); opacity: var(--bg-opacity); }
+
+.message {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--font-body);
+  opacity: 0.7;
+}
+
+/* ------------------------------------------------------------ layout: M-H (840x696) */
+.layout {
+  position: relative;
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: "cpu gpu";
+  gap: var(--gap);
+  padding: var(--pad);
+}
+.has-extras .layout {
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas: "cpu gpu" "extras extras";
+}
+#cardCpu { grid-area: cpu; }
+#cardGpu { grid-area: gpu; }
+.extras { grid-area: extras; }
+
+/* ------------------------------------------------------------ cards */
+.card {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 2.5);
+  padding: calc(var(--u) * 3.5);
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+  --level-color: var(--accent-color);
+}
+.card.warn { --level-color: var(--warn); }
+.card.hot { --level-color: var(--hot); }
+
+.card-head { display: flex; align-items: center; gap: calc(var(--u) * 2); min-width: 0; }
+.chip {
+  flex: none;
+  padding: calc(var(--u) * 0.6) calc(var(--u) * 2);
+  border-radius: 999px;
+  background: var(--level-color);
+  color: #000;
+  font-size: var(--font-small);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+.dev-name {
+  font-size: var(--font-small);
+  opacity: 0.65;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* M-H default: narrow cards, gauge above the stats */
+.card-body { display: flex; flex-direction: column; align-items: stretch; gap: calc(var(--u) * 3); min-height: 0; }
+
+.gauge-col { flex: none; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 1.2); }
+.sub-temps { display: flex; gap: calc(var(--u) * 3); font-size: var(--font-small); white-space: nowrap; }
+.sub { display: flex; align-items: baseline; gap: calc(var(--u) * 1); }
+.sub-label { opacity: 0.6; }
+.sub-val { font-weight: 700; font-variant-numeric: tabular-nums; }
+.sub.warn .sub-val { color: var(--warn); }
+.sub.hot .sub-val { color: var(--hot); }
+
+.gauge { position: relative; flex: none; width: var(--gauge); height: var(--gauge); align-self: center; }
+.gauge svg { width: 100%; height: 100%; transform: rotate(135deg); }
+.gauge circle { fill: none; stroke-width: 8; stroke-linecap: round; }
+.gauge-track { stroke: rgba(255, 255, 255, 0.1); stroke-dasharray: 75 100; }
+.gauge-fill { stroke: var(--level-color); stroke-dasharray: 0 100; transition: stroke-dasharray 0.6s ease, stroke 0.3s ease; }
+.gauge-value {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: calc(var(--u) * 1);
+}
+.temp {
+  font-size: var(--font-hero);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+.unit { font-size: var(--font-title); font-weight: 600; opacity: 0.75; align-self: flex-start; margin-top: calc(var(--u) * 7); }
+.card.hot .temp { color: var(--hot); }
+
+.stats { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: calc(var(--u) * 4); }
+.two-fans .stats { gap: calc(var(--u) * 2.6); }
+.stat { display: flex; flex-direction: column; gap: calc(var(--u) * 1.5); }
+.stat-row { display: flex; justify-content: space-between; align-items: baseline; gap: calc(var(--u) * 1.5); min-width: 0; }
+.stat-label {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 1);
+  font-size: var(--font-small);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  opacity: 0.6;
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stat-val {
+  font-size: var(--font-title);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.stat-val small { font-size: 0.6em; font-weight: 600; opacity: 0.7; }
+.bar { height: calc(var(--u) * 2.2); border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--accent-color); transition: width 0.6s ease; }
+
+.fan-ico { flex: none; width: calc(var(--u) * 3.6); height: calc(var(--u) * 3.6); fill: currentColor; }
+.spinning .fan-ico { animation: spin 1.2s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.spark { flex: 1 1 0; min-height: 0; width: 100%; }
+.spark path { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+.spark-temp { stroke: var(--level-color); stroke-width: 2.5; }
+.spark-load { stroke: rgba(255, 255, 255, 0.35); stroke-width: 1.5; }
+.no-graphs .spark { display: none; }
+
+/* ------------------------------------------------------------ extra sensors */
+.extras {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--u) * 36), 1fr));
+  gap: calc(var(--u) * 2);
+  align-content: start;
+}
+.extra {
+  min-width: 0;
+  padding: calc(var(--u) * 2) calc(var(--u) * 2.5);
+  border-radius: calc(var(--radius) * 0.8);
+  background: rgba(255, 255, 255, 0.06);
+  border-left: calc(var(--u) * 0.9) solid var(--item-color, var(--accent-color));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "name val" "dev val";
+  align-items: center;
+  column-gap: calc(var(--u) * 2);
+}
+.extra-name { grid-area: name; font-size: var(--font-small); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.extra-dev { grid-area: dev; font-size: calc(var(--u) * 2.8); opacity: 0.55; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.extra-val { grid-area: val; font-size: var(--font-title); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--item-color, var(--text-color)); }
+.extra-val .u { font-size: var(--font-small); opacity: 0.75; }
+
+/* ------------------------------------------------------------ S-H (840x344) and S-V (696x416): short slots */
+@media (min-aspect-ratio: 3/2) and (max-height: 450px) {
+  :root { --gauge: calc(var(--u) * 46); --font-hero: calc(var(--u) * 18); --font-title: calc(var(--u) * 6.5); --font-small: calc(var(--u) * 4.6); }
+  .card-body { flex: 1; flex-direction: row; align-items: center; }
+  .unit { margin-top: calc(var(--u) * 8); }
+  .spark { display: none; }
+  .has-extras .layout { grid-template-rows: minmax(0, 1fr); grid-template-areas: "cpu gpu"; }
+  .extras { display: none; }
+}
+
+/* ------------------------------------------------------------ L-H (1688x696), XL-H (2536x696): wide */
+@media (min-aspect-ratio: 2/1) and (min-height: 451px) {
+  :root { --gauge: calc(var(--u) * 40); --font-hero: calc(var(--u) * 17); }
+  .card-body { flex-direction: row; align-items: center; gap: calc(var(--u) * 5); }
+  .has-extras .layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.8fr);
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: "cpu gpu extras";
+  }
+  .extras { grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; overflow: hidden; }
+}
+
+/* ------------------------------------------------------------ vertical slots */
+@media (max-aspect-ratio: 1/1) {
+  .card-body { flex-direction: row; align-items: center; gap: calc(var(--u) * 5); }
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "cpu" "gpu";
+  }
+  .has-extras .layout {
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-areas: "cpu" "gpu" "extras";
+  }
+}

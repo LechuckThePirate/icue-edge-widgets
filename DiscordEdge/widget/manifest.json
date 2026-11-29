@@ -1,0 +1,19 @@
+{
+  "author": "lechuck",
+  "id": "com.lechuck.discordedge",
+  "name": "DiscordEdge",
+  "description": "Control de Discord para la XENEON EDGE: micro y ensordecer, quien habla en tu canal, volumen por persona y menciones/DMs. Necesita el puente DiscordEdge en ejecucion.",
+  "version": "1.2.0",
+  "preview_icon": "resources/icon.svg",
+  "min_app_version": "5.54",
+  "min_framework_version": "1.10.0",
+  "os": [{ "platform": "windows" }],
+  "supported_devices": [
+    { "type": "dashboard_lcd", "features": ["sensor-screen"] }
+  ],
+  "interactive": true,
+  "permissions": [
+    { "type": "url", "domain": "127.0.0.1", "port": 47823 },
+    { "type": "url", "domain": "discordapp.com" }
+  ]
+}

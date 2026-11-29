@@ -1,0 +1,18 @@
+{
+  "author": "lechuck",
+  "id": "com.lechuck.mixeredge",
+  "name": "MixerEdge",
+  "description": "Mezclador de volumen por aplicacion para la XENEON EDGE: volumen, silencio, nivel y dispositivo de salida de cada app. Necesita el puente MixerEdge.",
+  "version": "1.2.2",
+  "preview_icon": "resources/icon.svg",
+  "min_app_version": "5.54",
+  "min_framework_version": "1.10.0",
+  "os": [{ "platform": "windows" }],
+  "supported_devices": [
+    { "type": "dashboard_lcd", "features": ["sensor-screen"] }
+  ],
+  "interactive": true,
+  "permissions": [
+    { "type": "url", "domain": "127.0.0.1", "port": 47825 }
+  ]
+}

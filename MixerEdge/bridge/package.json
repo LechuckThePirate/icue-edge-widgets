@@ -1,0 +1,1 @@
+{ "name": "mixer-edge-bridge", "version": "1.0.0", "private": true, "type": "module", "main": "bridge.mjs", "scripts": { "start": "node bridge.mjs" } }

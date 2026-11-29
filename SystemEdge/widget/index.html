@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>'SystemEdge'</title>
+  <link rel="icon" type="image/svg+xml" href="resources/icon.svg" />
+
+  <meta name="x-icue-property" content="showProcs" data-label="'Mostrar programas'" data-type="switch" data-default="true" />
+  <meta name="x-icue-property" content="procCount" data-label="'Programas a mostrar'" data-type="slider" data-default="5" data-min="3" data-max="6" data-step="1" />
+  <meta name="x-icue-property" content="showDram" data-label="'Mostrar frecuencia y latencias'" data-type="switch" data-default="true" />
+  <meta name="x-icue-property" content="showGraphs" data-label="'Mostrar gr\u00e1ficas'" data-type="switch" data-default="true" />
+  <meta name="x-icue-property" content="diskTempWarn" data-label="'Aviso de temperatura de disco'" data-type="slider" data-default="55" data-min="35" data-max="80" data-step="1" data-unit-label="'\u00b0C'" />
+
+  <meta name="x-icue-property" content="textColor" data-label="'Color del texto'" data-type="color" data-default="'#ffffff'" />
+  <meta name="x-icue-property" content="accentColor" data-label="'Color de acento'" data-type="color" data-default="'#f5a524'" />
+  <meta name="x-icue-property" content="backgroundColor" data-label="'Color de fondo'" data-type="color" data-default="'#000000'" />
+  <meta name="x-icue-property" content="transparency" data-label="'Transparencia del fondo'" data-type="slider" data-default="100" data-min="0" data-max="100" data-step="1" data-unit-label="'%'" />
+
+  <script type="application/json" id="x-icue-groups">
+  [
+    { "title": "'SystemEdge'", "properties": ["showProcs", "procCount", "showDram", "showGraphs", "diskTempWarn"], "info": "'Necesita el puente SystemEdge abierto en el PC (puerto 47824).'" },
+    { "title": "'Personalizaci\u00f3n'", "properties": ["textColor", "accentColor", "backgroundColor", "transparency"] }
+  ]
+  </script>
+
+  <link rel="stylesheet" type="text/css" href="styles/widget.css" />
+</head>
+<body>
+  <div class="widget-root">
+    <div class="widget-background" aria-hidden="true"></div>
+
+    <div class="layout">
+      <section class="card ram-card">
+        <div class="card-head"><span class="chip">RAM</span><span class="sub-head" id="dramInfo"></span></div>
+        <div class="ram-main">
+          <div class="gauge">
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+              <circle class="gauge-track" cx="50" cy="50" r="42" pathLength="100" />
+              <circle class="gauge-fill" id="ramArc" cx="50" cy="50" r="42" pathLength="100" />
+            </svg>
+            <div class="gauge-value"><span class="pct" id="ramPct">--</span><span class="pct-unit">%</span></div>
+          </div>
+          <div class="ram-side">
+            <div class="ram-gb"><span id="ramUsed">--</span><small> / <span id="ramTotal">--</span> GB</small></div>
+            <div class="ram-free" id="ramFree"></div>
+            <svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path id="ramSpark" d="" /></svg>
+          </div>
+        </div>
+        <div class="procs" id="procs"></div>
+      </section>
+
+      <section class="card disks-card">
+        <div class="card-head"><span class="chip">DISCOS</span><span class="sub-head" id="diskNote"></span></div>
+        <div class="disks" id="disks"></div>
+      </section>
+    </div>
+
+    <div class="message" id="message" hidden></div>
+  </div>
+
+  <script src="scripts/widget.js"></script>
+</body>
+</html>

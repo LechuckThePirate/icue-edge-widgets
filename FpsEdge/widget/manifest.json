@@ -1,0 +1,31 @@
+{
+  "author": "lechuck",
+  "id": "com.lechuck.fpsedge",
+  "name": "FpsEdge",
+  "description": "FPS para la XENEON EDGE: FPS en vivo con grafica, media, minimo, 1% bajo y maximo, GPU y CPU, y resumen de la ultima partida. Mide con PresentMon a traves del puente SystemEdge (si no esta, usa iCUE).",
+  "version": "1.4.1",
+  "preview_icon": "resources/icon.svg",
+  "min_app_version": "5.54",
+  "min_framework_version": "1.10.0",
+  "os": [
+    {
+      "platform": "windows"
+    }
+  ],
+  "supported_devices": [
+    {
+      "type": "dashboard_lcd"
+    }
+  ],
+  "required_plugins": [
+    "widgetbuilder.fpsdataprovider:Fps:1.0",
+    "widgetbuilder.sensorsdataprovider:Sensors:1.0"
+  ],
+  "permissions": [
+    {
+      "type": "url",
+      "domain": "127.0.0.1",
+      "port": 47824
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+bridge/config.json
+build/
+*.icuewidget
+node_modules/

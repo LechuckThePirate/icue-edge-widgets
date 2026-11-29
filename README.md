@@ -1,0 +1,97 @@
+# icue-edge-widgets
+
+Widgets de iCUE para la pantalla táctil **CORSAIR XENEON EDGE**. Son widgets HTML (Widget API 1.10, iCUE 5.54 o superior). Algunos usan un pequeño puente local en Node.js para hacer lo que un widget no puede hacer solo.
+
+| Widget | Qué muestra | Necesita |
+|---|---|---|
+| [**DiscordEdge**](DiscordEdge/) | Micro y sonido, quién habla, volumen por persona, cambiar de canal de voz, menciones y DMs | Puente DiscordEdge + una app de Discord propia |
+| [**HardwareEdge**](HardwareEdge/) | Temperatura, carga y ventiladores de CPU y GPU, hotspot y temperaturas secundarias | Nada: usa los sensores de iCUE |
+| [**SystemEdge**](SystemEdge/) | RAM (uso, frecuencia, latencias y programas que más gastan) y discos (lectura, escritura y temperatura) | Puente SystemEdge |
+| [**FpsEdge**](FpsEdge/) | FPS reales del juego, media, 1 % bajo y gráfica de la sesión, además de temperatura y carga de GPU y CPU | Puente SystemEdge (recomendado) |
+| [**MixerEdge**](MixerEdge/) | Volumen y nivel por aplicación, salida de audio distinta para cada app, ocultar y reordenar apps | Puente MixerEdge |
+
+Todos los textos están en español y los colores se pueden cambiar en los ajustes de cada widget en iCUE.
+
+## Cómo funciona
+
+```
+Xeneon Edge (widget iCUE)  <--  ws://127.0.0.1:PUERTO  -->  puente (Node.js)  -->  Discord / Windows
+```
+
+| Puente | Puerto | Para qué |
+|---|---|---|
+| `DiscordEdge/bridge` | 47823 | Habla con la app de escritorio de Discord por RPC local |
+| `SystemEdge/bridge` | 47824 | Lee RAM, discos y procesos (PowerShell), y FPS con Intel PresentMon |
+| `MixerEdge/bridge` | 47825 | Controla el mezclador de Windows (Core Audio, en C# compilado al vuelo) |
+
+Los puentes solo escuchan en `127.0.0.1` y rechazan las conexiones de páginas web, así que ni la red ni una web abierta en el navegador pueden usarlos.
+
+## Requisitos
+
+- Windows 10 u 11 y iCUE 5.54 o superior.
+- [Node.js](https://nodejs.org) 18 o superior. Ningún puente necesita `npm install`, porque no tienen dependencias.
+
+## Instalar un widget
+
+1. Empaquétalo con la CLI oficial de Corsair. El script la descarga con `npx`:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File MixerEdge\tools\package.ps1
+   ```
+
+   Esto deja el archivo `.icuewidget` en `MixerEdge\build\`.
+2. En iCUE ve a **Xeneon Edge → Widgets → +** y elige ese archivo. Acepta el permiso de conexión a `127.0.0.1`.
+3. Arrastra el widget a la pantalla.
+
+## Arrancar los puentes
+
+Cada puente tiene `start-hidden.vbs`, que lo arranca sin ventana, e `install-autostart.ps1`, que lo deja arrancando con Windows. Para quitar el arranque automático, ejecuta el mismo script con `-Remove`.
+
+### DiscordEdge
+
+Necesita tu propia app de Discord (Application ID y Client Secret). Los pasos están en [DiscordEdge/README.md](DiscordEdge/README.md).
+
+### SystemEdge (y FPS reales para FpsEdge)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File SystemEdge\bridge\get-presentmon.ps1
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File SystemEdge\bridge\install-autostart.ps1 -Admin
+```
+
+- `get-presentmon.ps1` descarga [Intel PresentMon](https://github.com/GameTechDev/PresentMon) y comprueba que esté firmado por Intel.
+- Con `-Admin`, el puente arranca como tarea programada con privilegios elevados, que Windows exige para dar la temperatura de los discos y para que PresentMon cuente los fotogramas. Pide confirmación de UAC una vez.
+
+Sin PresentMon, FpsEdge usa el plugin de FPS de iCUE. Ese plugin, con FreeSync o G-Sync en ventana sin bordes, suele marcar la frecuencia del monitor en vez de los FPS del juego.
+
+### MixerEdge
+
+```powershell
+powershell -ExecutionPolicy Bypass -File MixerEdge\bridge\install-autostart.ps1
+```
+
+Para mandar cada app a una salida de audio distinta, MixerEdge usa la misma interfaz interna de Windows que la página **Configuración → Sistema → Sonido → Mezclador de volumen**.
+
+## Desarrollo
+
+Cada widget tiene `tools/dev-server.mjs`, que lo enseña en el navegador al tamaño de un hueco de la Edge. Los puentes de Discord y Mixer tienen un modo demo con datos de prueba:
+
+```powershell
+node MixerEdge\bridge\bridge.mjs --demo
+```
+
+```powershell
+node MixerEdge\tools\dev-server.mjs
+```
+
+Abre `http://localhost:5178/?w=840&h=344`. Si el puente demo usa otro puerto, añade `?port=NNNN` a la URL del widget.
+
+La cabecera de `index.html` tiene que ser XML solo con caracteres ASCII, porque si no iCUE no la lee. `tools/ascii-head.mjs` convierte los acentos en escapes `\uXXXX`.
+
+## Licencia
+
+[MIT](LICENSE). PresentMon es de Intel y tiene su propia licencia MIT; no se incluye en el repositorio.
+
+Este proyecto no está afiliado a Corsair, Discord ni Intel.

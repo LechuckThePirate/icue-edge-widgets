@@ -1,0 +1,16 @@
+# Packaged widgets and build staging (create them with tools/package.ps1)
+build/
+*.icuewidget
+
+node_modules/
+*.log
+
+# Local secrets: copy config.example.json to config.json and fill it in
+DiscordEdge/bridge/config.json
+
+# Intel PresentMon is downloaded by SystemEdge/bridge/get-presentmon.ps1
+SystemEdge/bridge/tools/
+
+# Local editor / assistant settings
+.claude/
+.vscode/

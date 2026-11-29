@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>'HardwareEdge'</title>
+  <link rel="icon" type="image/svg+xml" href="resources/icon.svg" />
+
+  <meta name="x-icue-property" content="cpuTempSensor" data-label="'CPU: temperatura'" data-type="sensors-combobox" data-default="''" />
+  <meta name="x-icue-property" content="cpuTempBSensor" data-label="'CPU: temp. secundaria 1'" data-type="sensors-combobox" data-default="''" />
+  <meta name="x-icue-property" content="cpuTempCSensor" data-label="'CPU: temp. secundaria 2'" data-type="sensors-combobox" data-default="''" />
+  <meta name="x-icue-property" content="cpuLoadSensor" data-label="'CPU: carga'" data-type="sensors-combobox" data-default="''" />
+  <meta name="x-icue-property" content="cpuFanSensor" data-label="'CPU: ventilador'" data-type="sensors-combobox" data-default="''" />
+  <meta name="x-icue-property" content="cpuFan2Sensor" data-label="'CPU: ventilador 2'" data-type="sensors-combobox" data-default="''" />
+  <meta name="x-icue-property" content="gpuTempSensor" data-label="'GPU: temperatura'" data-type="sensors-combobox" data-default="''" />
+  <meta name="x-icue-property" content="gpuHotSensor" data-label="'GPU: hotspot'" data-type="sensors-combobox" data-default="''" />
+  <meta name="x-icue-property" content="gpuLoadSensor" data-label="'GPU: carga'" data-type="sensors-combobox" data-default="''" />
+  <meta name="x-icue-property" content="gpuFanSensor" data-label="'GPU: ventilador'" data-type="sensors-combobox" data-default="''" />
+  <meta name="x-icue-property" content="gpuFan2Sensor" data-label="'GPU: ventilador 2'" data-type="sensors-combobox" data-default="''" />
+
+  <meta name="x-icue-property" content="extraSensors" data-label="'Sensores extra'" data-type="sensors-factory" data-default="''" />
+  <meta name="x-icue-property" content="showGraphs" data-label="'Mostrar gr\u00e1ficas'" data-type="switch" data-default="true" />
+  <meta name="x-icue-property" content="showSubTemps" data-label="'Mostrar temperaturas secundarias'" data-type="switch" data-default="true" />
+  <meta name="x-icue-property" content="tempWarn" data-label="'Aviso a partir de'" data-type="slider" data-default="70" data-min="40" data-max="100" data-step="1" data-unit-label="'\u00b0C'" />
+  <meta name="x-icue-property" content="tempHot" data-label="'Peligro a partir de'" data-type="slider" data-default="85" data-min="50" data-max="110" data-step="1" data-unit-label="'\u00b0C'" />
+
+  <meta name="x-icue-property" content="textColor" data-label="'Color del texto'" data-type="color" data-default="'#ffffff'" />
+  <meta name="x-icue-property" content="accentColor" data-label="'Color de acento'" data-type="color" data-default="'#f5a524'" />
+  <meta name="x-icue-property" content="backgroundColor" data-label="'Color de fondo'" data-type="color" data-default="'#000000'" />
+  <meta name="x-icue-property" content="transparency" data-label="'Transparencia del fondo'" data-type="slider" data-default="100" data-min="0" data-max="100" data-step="1" data-unit-label="'%'" />
+
+  <script type="application/json" id="x-icue-groups">
+  [
+    { "title": "'Sensores'", "properties": ["cpuTempSensor", "cpuTempBSensor", "cpuTempCSensor", "cpuLoadSensor", "cpuFanSensor", "cpuFan2Sensor", "gpuTempSensor", "gpuHotSensor", "gpuLoadSensor", "gpuFanSensor", "gpuFan2Sensor"], "info": "'Si dejas un sensor vac\u00edo, el widget elige uno autom\u00e1ticamente.'" },
+    { "title": "'Opciones'", "properties": ["extraSensors", "showGraphs", "showSubTemps", "tempWarn", "tempHot"] },
+    { "title": "'Personalizaci\u00f3n'", "properties": ["textColor", "accentColor", "backgroundColor", "transparency"] }
+  ]
+  </script>
+
+  <link rel="stylesheet" type="text/css" href="styles/widget.css" />
+</head>
+<body>
+  <div class="widget-root">
+    <div class="widget-background" aria-hidden="true"></div>
+
+    <div class="layout">
+      <section class="card" id="cardCpu"></section>
+      <section class="card" id="cardGpu"></section>
+      <section class="extras" id="extras"></section>
+    </div>
+
+    <div class="message" id="message">Cargando sensores&#8230;</div>
+  </div>
+
+  <script src="scripts/widget.js"></script>
+</body>
+</html>

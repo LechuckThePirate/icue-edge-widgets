@@ -1,0 +1,6 @@
+{
+  "clientId": "PEGA_AQUI_EL_APPLICATION_ID",
+  "clientSecret": "PEGA_AQUI_EL_CLIENT_SECRET",
+  "redirectUri": "http://localhost",
+  "port": 47823
+}
