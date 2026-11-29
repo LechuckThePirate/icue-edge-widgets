@@ -1,0 +1,36 @@
+{
+  "en": {
+    "translation": {
+      "Show system sounds": "Show system sounds",
+      "Hide silent apps": "Hide silent apps",
+      "Show sound level": "Show sound level",
+      "Text color": "Text color",
+      "Accent color": "Accent color",
+      "Background color": "Background color",
+      "Background transparency": "Background transparency",
+      "Needs the MixerEdge bridge running on the PC (port 47825).": "Needs the MixerEdge bridge running on the PC (port 47825).",
+      "Personalization": "Personalization",
+      "Language": "Language",
+      "Automatic (Windows)": "Automatic (Windows)",
+      "Spanish": "Español",
+      "English": "English"
+    }
+  },
+  "es": {
+    "translation": {
+      "Show system sounds": "Mostrar sonidos del sistema",
+      "Hide silent apps": "Ocultar apps sin sonido",
+      "Show sound level": "Mostrar nivel de sonido",
+      "Text color": "Color del texto",
+      "Accent color": "Color de acento",
+      "Background color": "Color de fondo",
+      "Background transparency": "Transparencia del fondo",
+      "Needs the MixerEdge bridge running on the PC (port 47825).": "Necesita el puente MixerEdge abierto en el PC (puerto 47825).",
+      "Personalization": "Personalización",
+      "Language": "Idioma",
+      "Automatic (Windows)": "Automático (Windows)",
+      "Spanish": "Español",
+      "English": "English"
+    }
+  }
+}

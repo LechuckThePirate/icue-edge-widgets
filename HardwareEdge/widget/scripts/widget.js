@@ -16,6 +16,48 @@ var SAMPLE_MS = 2000;       // one graph sample every 2 s
 var SLOTS = ['cpuTemp', 'cpuTempB', 'cpuTempC', 'cpuLoad', 'cpuFan', 'cpuFan2', 'gpuTemp', 'gpuHot', 'gpuLoad', 'gpuFan', 'gpuFan2'];
 
 var $ = function (id) { return document.getElementById(id); };
+
+// ---------------------------------------------------------------- language
+// Setting "language": "auto" follows the Windows display language (the bridge asks Windows;
+// iCUE's built-in browser only knows iCUE's own language), or "es" / "en" chosen by hand.
+// ?lang=es|en forces one in a browser preview.
+var WIN_LANG_KEY = 'edgewidgets:windowsLanguage';
+function pickLang() {
+  var forced = (location.search.match(/[?&]lang=([a-z]+)/) || [])[1];
+  var choice = forced || getIcueProperty('language');
+  if (choice === 'es' || choice === 'en') return choice;
+  var win = '';
+  try { win = localStorage.getItem(WIN_LANG_KEY) || ''; } catch (e) { /* no storage */ }
+  var l = win || (navigator.languages && navigator.languages[0]) || navigator.language || '';
+  return /^es/i.test(l) ? 'es' : 'en';
+}
+var LANG = pickLang();
+function L(es, en) { return LANG === 'es' ? es : en; }
+// Static text in index.html keeps its English version in data-en / data-en-aria.
+function translatePage() {
+  document.documentElement.lang = LANG;
+  Array.prototype.forEach.call(document.querySelectorAll('[data-en]'), function (el) {
+    if (el.getAttribute('data-es') === null) el.setAttribute('data-es', el.textContent);
+    el.textContent = el.getAttribute(LANG === 'es' ? 'data-es' : 'data-en');
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-en-aria]'), function (el) {
+    if (el.getAttribute('data-es-aria') === null) el.setAttribute('data-es-aria', el.getAttribute('aria-label') || '');
+    el.setAttribute('aria-label', el.getAttribute(LANG === 'es' ? 'data-es-aria' : 'data-en-aria'));
+  });
+}
+// Re-checks the language after a settings change or a report from the bridge; true if it changed.
+function updateLang() {
+  var l = pickLang();
+  if (l === LANG) return false;
+  LANG = l;
+  translatePage();
+  return true;
+}
+function setWindowsLanguage(code) {
+  try { localStorage.setItem(WIN_LANG_KEY, String(code || '')); } catch (e) { /* no storage */ }
+  return updateLang();
+}
+
 var plugin = null;
 var catalog = {};           // id -> { id, type, kind, name, device, units }
 var values = {};            // id -> number
@@ -58,6 +100,7 @@ function applyStyles() {
 }
 
 function onIcueDataUpdated() {
+  updateLang();
   applyStyles();
   resolveSlots();
   queueRender();
@@ -312,7 +355,7 @@ function ensureCard(node, label) {
         '<div class="sub-temps"></div>' +
       '</div>' +
       '<div class="stats">' +
-        '<div class="stat stat-load"><div class="stat-row"><span class="stat-label">Carga</span><span class="stat-val load-val">--</span></div><div class="bar"><i></i></div></div>' +
+        '<div class="stat stat-load"><div class="stat-row"><span class="stat-label" data-es="Carga" data-en="Load">' + L('Carga', 'Load') + '</span><span class="stat-val load-val">--</span></div><div class="bar"><i></i></div></div>' +
         fanRowHtml('fan1') + fanRowHtml('fan2') +
       '</div>' +
     '</div>' +
@@ -325,7 +368,7 @@ var FAN_ICON = '<svg class="fan-ico" viewBox="0 0 24 24"><path d="M12 11a1 1 0 1
 
 function fanRowHtml(cls) {
   return '<div class="stat stat-fan ' + cls + '"><div class="stat-row"><span class="stat-label">' + FAN_ICON +
-    '<span class="fan-label">Ventilador</span></span><span class="stat-val fan-val">--</span></div></div>';
+    '<span class="fan-label">' + L('Ventilador', 'Fan') + '</span></span><span class="stat-val fan-val">--</span></div></div>';
 }
 
 function renderFan(node, cls, fanId, label) {
@@ -385,8 +428,8 @@ function renderCard(node, label, tempId, loadId, fanIds, subs) {
   node.querySelector('.bar i').style.width = (Number.isFinite(l) ? Math.max(0, Math.min(100, l)) : 0) + '%';
 
   var two = !!(fanId && fan2Id);
-  renderFan(node, 'fan1', fanId, two ? 'Vent. 1' : 'Ventilador');
-  renderFan(node, 'fan2', fan2Id, two ? 'Vent. 2' : 'Ventilador');
+  renderFan(node, 'fan1', fanId, two ? L('Vent. 1', 'Fan 1') : L('Ventilador', 'Fan'));
+  renderFan(node, 'fan2', fan2Id, two ? L('Vent. 2', 'Fan 2') : L('Ventilador', 'Fan'));
   node.classList.toggle('two-fans', two);
 
   node.querySelector('.spark-temp').setAttribute('d', sparkPath(history[tempId], 20, 100));
@@ -430,13 +473,13 @@ function render() {
   var msg = $('message');
   if (!plugin) {
     msg.hidden = false;
-    msg.textContent = 'Cargando sensores…';
+    msg.textContent = L('Cargando sensores…', 'Loading sensors…');
     return;
   }
   var count = Object.keys(catalog).length;
   if (!count) {
     msg.hidden = false;
-    msg.textContent = 'iCUE no encuentra sensores';
+    msg.textContent = L('iCUE no encuentra sensores', 'iCUE found no sensors');
     return;
   }
   msg.hidden = true;
@@ -509,5 +552,6 @@ function bootCheck() {
   onIcueDataUpdated();
   startWithPlugin(createMockPlugin());
 }
+translatePage();
 applyStyles();
 bootCheck();

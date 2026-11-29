@@ -1,0 +1,40 @@
+{
+  "en": {
+    "translation": {
+      "Show programs": "Show programs",
+      "Programs to show": "Programs to show",
+      "Show frequency and timings": "Show frequency and timings",
+      "Show graphs": "Show graphs",
+      "Disk temperature warning": "Disk temperature warning",
+      "Text color": "Text color",
+      "Accent color": "Accent color",
+      "Background color": "Background color",
+      "Background transparency": "Background transparency",
+      "Needs the SystemEdge bridge running on the PC (port 47824).": "Needs the SystemEdge bridge running on the PC (port 47824).",
+      "Personalization": "Personalization",
+      "Language": "Language",
+      "Automatic (Windows)": "Automatic (Windows)",
+      "Spanish": "Español",
+      "English": "English"
+    }
+  },
+  "es": {
+    "translation": {
+      "Show programs": "Mostrar programas",
+      "Programs to show": "Programas a mostrar",
+      "Show frequency and timings": "Mostrar frecuencia y latencias",
+      "Show graphs": "Mostrar gráficas",
+      "Disk temperature warning": "Aviso de temperatura de disco",
+      "Text color": "Color del texto",
+      "Accent color": "Color de acento",
+      "Background color": "Color de fondo",
+      "Background transparency": "Transparencia del fondo",
+      "Needs the SystemEdge bridge running on the PC (port 47824).": "Necesita el puente SystemEdge abierto en el PC (puerto 47824).",
+      "Personalization": "Personalización",
+      "Language": "Idioma",
+      "Automatic (Windows)": "Automático (Windows)",
+      "Spanish": "Español",
+      "English": "English"
+    }
+  }
+}

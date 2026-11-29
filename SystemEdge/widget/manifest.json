@@ -3,7 +3,7 @@
   "id": "com.lechuck.systemedge",
   "name": "SystemEdge",
   "description": "RAM y discos para la XENEON EDGE: uso de memoria, programas que mas gastan, frecuencia y latencias, y lectura/escritura y temperatura de cada disco. Necesita el puente SystemEdge.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "preview_icon": "resources/icon.svg",
   "min_app_version": "5.54",
   "min_framework_version": "1.10.0",

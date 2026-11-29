@@ -1,0 +1,36 @@
+{
+  "en": {
+    "translation": {
+      "Show mentions and DMs": "Show mentions and DMs",
+      "Show names": "Show names",
+      "Show channel and server": "Show channel and server",
+      "Text color": "Text color",
+      "Accent color": "Accent color",
+      "Background color": "Background color",
+      "Background transparency": "Background transparency",
+      "Needs the DiscordEdge bridge running on the PC (port 47823).": "Needs the DiscordEdge bridge running on the PC (port 47823).",
+      "Personalization": "Personalization",
+      "Language": "Language",
+      "Automatic (Windows)": "Automatic (Windows)",
+      "Spanish": "Español",
+      "English": "English"
+    }
+  },
+  "es": {
+    "translation": {
+      "Show mentions and DMs": "Mostrar menciones y DMs",
+      "Show names": "Mostrar nombres",
+      "Show channel and server": "Mostrar canal y servidor",
+      "Text color": "Color del texto",
+      "Accent color": "Color de acento",
+      "Background color": "Color de fondo",
+      "Background transparency": "Transparencia del fondo",
+      "Needs the DiscordEdge bridge running on the PC (port 47823).": "Necesita el puente DiscordEdge abierto en el PC (puerto 47823).",
+      "Personalization": "Personalización",
+      "Language": "Idioma",
+      "Automatic (Windows)": "Automático (Windows)",
+      "Spanish": "Español",
+      "English": "English"
+    }
+  }
+}

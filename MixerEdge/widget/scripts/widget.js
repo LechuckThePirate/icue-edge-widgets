@@ -14,6 +14,47 @@ var BRIDGE_URL = 'ws://127.0.0.1:' + PORT;
 var HTTP_BASE = 'http://127.0.0.1:' + PORT;
 
 var $ = function (id) { return document.getElementById(id); };
+
+// ---------------------------------------------------------------- language
+// Setting "language": "auto" follows the Windows display language (the bridge asks Windows;
+// iCUE's built-in browser only knows iCUE's own language), or "es" / "en" chosen by hand.
+// ?lang=es|en forces one in a browser preview.
+var WIN_LANG_KEY = 'edgewidgets:windowsLanguage';
+function pickLang() {
+  var forced = (location.search.match(/[?&]lang=([a-z]+)/) || [])[1];
+  var choice = forced || getIcueProperty('language');
+  if (choice === 'es' || choice === 'en') return choice;
+  var win = '';
+  try { win = localStorage.getItem(WIN_LANG_KEY) || ''; } catch (e) { /* no storage */ }
+  var l = win || (navigator.languages && navigator.languages[0]) || navigator.language || '';
+  return /^es/i.test(l) ? 'es' : 'en';
+}
+var LANG = pickLang();
+function L(es, en) { return LANG === 'es' ? es : en; }
+// Static text in index.html keeps its English version in data-en / data-en-aria.
+function translatePage() {
+  document.documentElement.lang = LANG;
+  Array.prototype.forEach.call(document.querySelectorAll('[data-en]'), function (el) {
+    if (el.getAttribute('data-es') === null) el.setAttribute('data-es', el.textContent);
+    el.textContent = el.getAttribute(LANG === 'es' ? 'data-es' : 'data-en');
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-en-aria]'), function (el) {
+    if (el.getAttribute('data-es-aria') === null) el.setAttribute('data-es-aria', el.getAttribute('aria-label') || '');
+    el.setAttribute('aria-label', el.getAttribute(LANG === 'es' ? 'data-es-aria' : 'data-en-aria'));
+  });
+}
+// Re-checks the language after a settings change or a report from the bridge; true if it changed.
+function updateLang() {
+  var l = pickLang();
+  if (l === LANG) return false;
+  LANG = l;
+  translatePage();
+  return true;
+}
+function setWindowsLanguage(code) {
+  try { localStorage.setItem(WIN_LANG_KEY, String(code || '')); } catch (e) { /* no storage */ }
+  return updateLang();
+}
 var ws = null;
 var connected = false;
 var state = null;
@@ -49,18 +90,24 @@ function applyStyles() {
   document.body.classList.toggle('no-meters', prop('showMeters', true) === false);
 }
 
-function onIcueDataUpdated() { applyStyles(); render(); }
+function onIcueDataUpdated() { updateLang(); applyStyles(); render(); }
 var started = false;
 function onIcueInitialized() { onIcueDataUpdated(); if (!started) { started = true; connect(); } }
 
 // ---------------------------------------------------------------- bridge
 function connect() {
   try { ws = new WebSocket(BRIDGE_URL); } catch (e) { setTimeout(connect, 3000); return; }
-  ws.onopen = function () { connected = true; render(); };
+  ws.onopen = function () {
+    connected = true;
+    var icueLang = (typeof iCUE !== 'undefined' && iCUE && iCUE.iCUELanguage) || '';
+    send({ cmd: 'hello', lang: LANG, nav: (navigator.languages || [navigator.language]).join(','), icue: icueLang });
+    render();
+  };
   ws.onmessage = function (ev) {
     var msg;
     try { msg = JSON.parse(ev.data); } catch (e) { return; }
-    if (msg && msg.type === 'state') { state = msg.data; render(); }
+    if (msg && msg.type === 'lang') { if (setWindowsLanguage(msg.lang)) render(); }
+    else if (msg && msg.type === 'state') { state = msg.data; render(); }
   };
   ws.onclose = function () { var was = connected; connected = false; ws = null; if (was) render(); setTimeout(connect, 3000); };
   ws.onerror = function () {};
@@ -105,12 +152,15 @@ var stripEls = {};
 
 function visibleChannels() {
   if (!state) return [];
-  var list = [{ key: 'master', name: 'General', vol: state.master.vol, mute: state.master.mute, peak: state.master.peak, dev: state.master.device, master: true, active: true }];
+  var list = [{ key: 'master', name: L('General', 'Master'), vol: state.master.vol, mute: state.master.mute, peak: state.master.peak, dev: state.master.device, master: true, active: true }];
   var apps = state.apps.filter(function (a) {
     if (hidden[a.key]) return false;
     if (a.key === 'system' && prop('showSystemSounds', true) === false) return false;
     if (prop('hideIdle', false) === true && !a.active && a.key !== 'system') return false;
     return true;
+  }).map(function (a) {
+    // the bridge names it in Spanish; translate it here
+    return a.key === 'system' ? Object.assign({}, a, { name: L('Sonidos del sistema', 'System sounds') }) : a;
   });
   // apps the user placed by hand keep that order; the rest go after them:
   // apps that are playing first, system sounds last, otherwise keep Windows' order
@@ -259,7 +309,9 @@ function render() {
   var msg = $('message');
   if (!connected || !state || !state.ready) {
     msg.hidden = false;
-    msg.innerHTML = !connected ? 'No encuentro el puente MixerEdge<small>Arráncalo en el PC (bridge\\start-hidden.vbs)</small>' : 'Leyendo el mezclador de Windows…';
+    msg.innerHTML = !connected
+      ? L('No encuentro el puente MixerEdge', 'MixerEdge bridge not found') + '<small>' + L('Arráncalo en el PC', 'Start it on the PC') + ' (bridge\\start-hidden.vbs)</small>'
+      : L('Leyendo el mezclador de Windows…', 'Reading the Windows mixer…');
     document.body.classList.add('offline');
     return;
   }
@@ -296,8 +348,8 @@ function render() {
 
     var db = el.querySelector('.dev-btn');
     var routed = !ch.master && !!ch.dev;
-    var label = ch.master ? shortDevice(deviceName(ch.dev)) : routed ? shortDevice(deviceName(ch.dev)) : 'Auto';
-    var html = ICON_OUT + '<span>' + escapeHtml(label || 'Auto') + '</span>';
+    var label = ch.master ? shortDevice(deviceName(ch.dev)) : routed ? shortDevice(deviceName(ch.dev)) : L('Auto', 'Default');
+    var html = ICON_OUT + '<span>' + escapeHtml(label || L('Auto', 'Default')) + '</span>';
     if (db.dataset.h !== html) { db.dataset.h = html; db.innerHTML = html; }
     db.classList.toggle('routed', routed);
     db.disabled = !!ch.master;            // apps always open their options (output + hide)
@@ -310,7 +362,7 @@ function render() {
   var nHidden = Object.keys(hidden).length;
   var tile = $('hiddenTile');
   tile.hidden = nHidden === 0;
-  tile.querySelector('.hidden-count').textContent = nHidden + (nHidden === 1 ? ' oculta' : ' ocultas');
+  tile.querySelector('.hidden-count').textContent = nHidden + (LANG === 'es' ? (nHidden === 1 ? ' oculta' : ' ocultas') : ' hidden');
   if (box.lastElementChild !== tile) box.appendChild(tile);
   followFinger();
 
@@ -376,13 +428,13 @@ function renderDevices() {
   var img = $('devIcon');
   if (ch.icon) { img.src = HTTP_BASE + ch.icon; img.hidden = false; } else img.hidden = true;
   var routable = ch.key !== 'system' && ch.routable !== false;
-  var options = !routable ? [] : [{ id: '', name: 'Predeterminado de Windows', sub: deviceName(state.master.device) }]
+  var options = !routable ? [] : [{ id: '', name: L('Predeterminado de Windows', 'Windows default'), sub: deviceName(state.master.device) }]
     .concat(state.devices.map(function (d) { return { id: d.id, name: d.name, sub: '' }; }));
   var html = options.map(function (o) {
     return '<button type="button" class="dev-opt' + ((ch.dev || '') === o.id ? ' current' : '') + '" data-id="' + escapeHtml(o.id) + '">' +
       ICON_OUT + '<span class="dev-name">' + escapeHtml(o.name) + (o.sub ? '<small>' + escapeHtml(o.sub) + '</small>' : '') + '</span></button>';
   }).join('');
-  if (!routable) html = '<div class="dev-note">Esta app no permite elegir otra salida de audio.</div>';
+  if (!routable) html = '<div class="dev-note">' + L('Esta app no permite elegir otra salida de audio.', 'This app can\'t use a different audio output.') + '</div>';
   var list = $('devList');
   if (list.dataset.h !== html) {
     list.dataset.h = html;
@@ -416,8 +468,8 @@ function renderHidden() {
     var app = state && state.apps.filter(function (a) { return a.key === k; })[0];
     var icon = app && app.icon ? '<img alt="" src="' + escapeHtml(HTTP_BASE + app.icon) + '" />' : '<b>' + escapeHtml(initials(hidden[k])) + '</b>';
     return '<div class="hid-row"><span class="app-icon">' + icon + '</span><span class="dev-name">' + escapeHtml(hidden[k]) +
-      (app ? '' : '<small>no está sonando ahora</small>') + '</span>' +
-      '<button type="button" class="show-btn" data-key="' + escapeHtml(k) + '">Mostrar</button></div>';
+      (app ? '' : '<small>' + L('no está sonando ahora', 'not playing right now') + '</small>') + '</span>' +
+      '<button type="button" class="show-btn" data-key="' + escapeHtml(k) + '">' + L('Mostrar', 'Show') + '</button></div>';
   }).join('');
   var list = $('hidList');
   if (list.dataset.h !== html) {
@@ -441,5 +493,6 @@ function bootCheck() {
   if (bootAttempts < 15) { bootAttempts++; setTimeout(bootCheck, 100); return; }
   onIcueInitialized();   // plain browser (development)
 }
+translatePage();
 applyStyles();
 bootCheck();

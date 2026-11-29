@@ -6,19 +6,20 @@
   <title>'MixerEdge'</title>
   <link rel="icon" type="image/svg+xml" href="resources/icon.svg" />
 
-  <meta name="x-icue-property" content="showSystemSounds" data-label="'Mostrar sonidos del sistema'" data-type="switch" data-default="true" />
-  <meta name="x-icue-property" content="hideIdle" data-label="'Ocultar apps sin sonido'" data-type="switch" data-default="false" />
-  <meta name="x-icue-property" content="showMeters" data-label="'Mostrar nivel de sonido'" data-type="switch" data-default="true" />
+  <meta name="x-icue-property" content="showSystemSounds" data-label="tr('Show system sounds')" data-type="switch" data-default="true" />
+  <meta name="x-icue-property" content="hideIdle" data-label="tr('Hide silent apps')" data-type="switch" data-default="false" />
+  <meta name="x-icue-property" content="showMeters" data-label="tr('Show sound level')" data-type="switch" data-default="true" />
 
-  <meta name="x-icue-property" content="textColor" data-label="'Color del texto'" data-type="color" data-default="'#ffffff'" />
-  <meta name="x-icue-property" content="accentColor" data-label="'Color de acento'" data-type="color" data-default="'#f5a524'" />
-  <meta name="x-icue-property" content="backgroundColor" data-label="'Color de fondo'" data-type="color" data-default="'#000000'" />
-  <meta name="x-icue-property" content="transparency" data-label="'Transparencia del fondo'" data-type="slider" data-default="100" data-min="0" data-max="100" data-step="1" data-unit-label="'%'" />
+  <meta name="x-icue-property" content="language" data-label="tr('Language')" data-type="combobox" data-values="[{'key':'auto','value':tr('Automatic (Windows)')},{'key':'es','value':tr('Spanish')},{'key':'en','value':tr('English')}]" data-default="'auto'" />
+  <meta name="x-icue-property" content="textColor" data-label="tr('Text color')" data-type="color" data-default="'#ffffff'" />
+  <meta name="x-icue-property" content="accentColor" data-label="tr('Accent color')" data-type="color" data-default="'#f5a524'" />
+  <meta name="x-icue-property" content="backgroundColor" data-label="tr('Background color')" data-type="color" data-default="'#000000'" />
+  <meta name="x-icue-property" content="transparency" data-label="tr('Background transparency')" data-type="slider" data-default="100" data-min="0" data-max="100" data-step="1" data-unit-label="'%'" />
 
   <script type="application/json" id="x-icue-groups">
   [
-    { "title": "'MixerEdge'", "properties": ["showSystemSounds", "hideIdle", "showMeters"], "info": "'Necesita el puente MixerEdge abierto en el PC (puerto 47825).'" },
-    { "title": "'Personalizaci\u00f3n'", "properties": ["textColor", "accentColor", "backgroundColor", "transparency"] }
+    { "title": "'MixerEdge'", "properties": ["showSystemSounds", "hideIdle", "showMeters"], "info": "tr('Needs the MixerEdge bridge running on the PC (port 47825).')" },
+    { "title": "tr('Personalization')", "properties": ["language", "textColor", "accentColor", "backgroundColor", "transparency"] }
   ]
   </script>
 
@@ -36,27 +37,27 @@
       <div class="sheet-card">
         <div class="sheet-head">
           <img class="sheet-icon" id="devIcon" alt="" />
-          <div class="sheet-title"><span id="devApp"></span><small>Salida de audio</small></div>
-          <button class="icon-btn" id="devClose" type="button" aria-label="Cerrar">
+          <div class="sheet-title"><span id="devApp"></span><small data-en="Audio output">Salida de audio</small></div>
+          <button class="icon-btn" id="devClose" type="button" aria-label="Cerrar" data-en-aria="Close">
             <svg viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
           </button>
         </div>
         <div class="dev-list" id="devList"></div>
-        <button class="hide-btn" id="btnHide" type="button"><svg viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5c0 .65-.13 1.26-.36 1.83l2.92 2.92A11.8 11.8 0 0 0 22.99 12C21.26 7.61 17 4.5 12 4.5c-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46A11.8 11.8 0 0 0 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65a3 3 0 0 0 3 3c.22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53a5 5 0 0 1-5-5c0-.79.2-1.53.53-2.2zm4.31-.78 3.15 3.15.02-.16a3 3 0 0 0-3-3l-.17.01z"/></svg><span>Ocultar esta app</span></button>
-        <div class="move-hint">Para moverla, arrastra su icono a izquierda o derecha.</div>
+        <button class="hide-btn" id="btnHide" type="button"><svg viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5c0 .65-.13 1.26-.36 1.83l2.92 2.92A11.8 11.8 0 0 0 22.99 12C21.26 7.61 17 4.5 12 4.5c-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46A11.8 11.8 0 0 0 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65a3 3 0 0 0 3 3c.22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53a5 5 0 0 1-5-5c0-.79.2-1.53.53-2.2zm4.31-.78 3.15 3.15.02-.16a3 3 0 0 0-3-3l-.17.01z"/></svg><span data-en="Hide this app">Ocultar esta app</span></button>
+        <div class="move-hint" data-en="To move it, drag its icon left or right.">Para moverla, arrastra su icono a izquierda o derecha.</div>
       </div>
     </div>
 
     <div class="sheet" id="hidSheet" hidden>
       <div class="sheet-card">
         <div class="sheet-head">
-          <div class="sheet-title"><span>Apps ocultas</span><small>Toca Mostrar para volver a verla</small></div>
-          <button class="icon-btn" id="hidClose" type="button" aria-label="Cerrar">
+          <div class="sheet-title"><span data-en="Hidden apps">Apps ocultas</span><small data-en="Tap Show to bring it back">Toca Mostrar para volver a verla</small></div>
+          <button class="icon-btn" id="hidClose" type="button" aria-label="Cerrar" data-en-aria="Close">
             <svg viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
           </button>
         </div>
         <div class="dev-list" id="hidList"></div>
-        <button class="hide-btn" id="btnShowAll" type="button"><span>Mostrar todas</span></button>
+        <button class="hide-btn" id="btnShowAll" type="button"><span data-en="Show all">Mostrar todas</span></button>
       </div>
     </div>
   </div>

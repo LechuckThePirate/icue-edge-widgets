@@ -20,6 +20,48 @@ var SAVED_GRAPH_POINTS = 150;
 
 var $ = function (id) { return document.getElementById(id); };
 
+// ---------------------------------------------------------------- language
+// Setting "language": "auto" follows the Windows display language (the bridge asks Windows;
+// iCUE's built-in browser only knows iCUE's own language), or "es" / "en" chosen by hand.
+// ?lang=es|en forces one in a browser preview.
+var WIN_LANG_KEY = 'edgewidgets:windowsLanguage';
+function pickLang() {
+  var forced = (location.search.match(/[?&]lang=([a-z]+)/) || [])[1];
+  var choice = forced || getIcueProperty('language');
+  if (choice === 'es' || choice === 'en') return choice;
+  var win = '';
+  try { win = localStorage.getItem(WIN_LANG_KEY) || ''; } catch (e) { /* no storage */ }
+  var l = win || (navigator.languages && navigator.languages[0]) || navigator.language || '';
+  return /^es/i.test(l) ? 'es' : 'en';
+}
+var LANG = pickLang();
+function L(es, en) { return LANG === 'es' ? es : en; }
+// Static text in index.html keeps its English version in data-en / data-en-aria.
+function translatePage() {
+  document.documentElement.lang = LANG;
+  Array.prototype.forEach.call(document.querySelectorAll('[data-en]'), function (el) {
+    if (el.getAttribute('data-es') === null) el.setAttribute('data-es', el.textContent);
+    el.textContent = el.getAttribute(LANG === 'es' ? 'data-es' : 'data-en');
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-en-aria]'), function (el) {
+    if (el.getAttribute('data-es-aria') === null) el.setAttribute('data-es-aria', el.getAttribute('aria-label') || '');
+    el.setAttribute('aria-label', el.getAttribute(LANG === 'es' ? 'data-es-aria' : 'data-en-aria'));
+  });
+}
+// Re-checks the language after a settings change or a report from the bridge; true if it changed.
+function updateLang() {
+  var l = pickLang();
+  if (l === LANG) return false;
+  LANG = l;
+  translatePage();
+  return true;
+}
+function setWindowsLanguage(code) {
+  try { localStorage.setItem(WIN_LANG_KEY, String(code || '')); } catch (e) { /* no storage */ }
+  return updateLang();
+}
+
+
 // ---------------------------------------------------------------- iCUE properties
 function getIcueProperty(name) {
   if (typeof window !== 'undefined' && Object.prototype.hasOwnProperty.call(window, name)) {
@@ -54,7 +96,7 @@ function applyStyles() {
   document.body.classList.toggle('no-sys', prop('showSystem', true) === false);
 }
 
-function onIcueDataUpdated() { applyStyles(); applySensorChoices(); render(); }
+function onIcueDataUpdated() { updateLang(); applyStyles(); applySensorChoices(); render(); }
 function onIcueInitialized() { onIcueDataUpdated(); }
 
 // ---------------------------------------------------------------- persistence
@@ -158,6 +200,7 @@ function connectPm() {
   sock.onmessage = function (ev) {
     var msg;
     try { msg = JSON.parse(ev.data); } catch (e) { return; }
+    if (msg && msg.type === 'lang') { if (setWindowsLanguage(msg.lang)) render(); return; }
     if (!msg || msg.type !== 'fps' || !msg.data) return;
     var d = msg.data;
     pmReceivedAt = Date.now();
@@ -244,8 +287,8 @@ function tick() {
   if (session && available && (warming() || isGlitch(curFps))) {
     session.lastSeen = now;              // still in the game: keep the session alive
   }
-  if (playing && session && session.game !== (processName || 'Juego')) {
-    var other = processName || 'Juego';
+  if (playing && session && session.game !== (processName || L('Juego', 'Game'))) {
+    var other = processName || L('Juego', 'Game');
     if (!switchCandidate || switchCandidate.game !== other) switchCandidate = { game: other, since: now };
     if (now - switchCandidate.since < SWITCH_AFTER_MS) playing = false;   // not yet: treat as away
     else endSession();
@@ -253,7 +296,7 @@ function tick() {
     switchCandidate = null;
   }
   if (playing) {
-    var game = processName || 'Juego';
+    var game = processName || L('Juego', 'Game');
     switchCandidate = null;
     if (!session) {
       session = { game: game, start: now, samples: [], timeline: [], lastSeen: now, cuts: 0 };
@@ -433,11 +476,11 @@ function fmtDuration(ms) {
 
 function fmtAgo(ts) {
   var m = Math.round((Date.now() - ts) / 60000);
-  if (m < 1) return 'ahora mismo';
-  if (m < 60) return 'hace ' + m + ' min';
+  if (m < 1) return L('ahora mismo', 'just now');
+  if (m < 60) return L('hace ' + m + ' min', m + ' min ago');
   var h = Math.round(m / 60);
-  if (h < 24) return 'hace ' + h + ' h';
-  return 'hace ' + Math.round(h / 24) + ' d';
+  if (h < 24) return L('hace ' + h + ' h', h + ' h ago');
+  return L('hace ' + Math.round(h / 24) + ' d', Math.round(h / 24) + ' d ago');
 }
 
 function levelOf(fps) {
@@ -534,8 +577,9 @@ function render() {
     var sst = statsOf(session.samples);
     setText('fpsNum', playing ? String(Math.round(curFps)) : (sst ? String(Math.round(sst.avg)) : '0'));
     var played = fmtDuration(session.samples.length * 1000);
-    setText('heroSub', playing ? 'En partida · ' + played
-      : (available ? 'Volviendo al juego…' : 'En pausa · media · ' + played + ' jugado'));
+    setText('heroSub', playing ? L('En partida · ', 'Playing · ') + played
+      : (available ? L('Volviendo al juego…', 'Back to the game…')
+        : L('En pausa · media · ' + played + ' jugado', 'Paused · average · ' + played + ' played')));
     var keep = Math.round(clampRange(prop('graphSeconds', 120), 30, 300, 120));
     drawGraph(session.timeline.slice(-keep), keep);
     renderStats(statsOf(session.samples));
@@ -543,15 +587,16 @@ function render() {
     body.dataset.level = levelOf(lastSession.avg);
     setText('gameName', lastSession.game);
     setText('fpsNum', String(Math.round(lastSession.avg)));
-    setText('heroSub', 'Última partida · media · ' + fmtDuration(lastSession.played || (lastSession.end - lastSession.start)) +
-      ' jugado · ' + fmtAgo(lastSession.end));
+    var lastPlayed = fmtDuration(lastSession.played || (lastSession.end - lastSession.start));
+    setText('heroSub', L('Última partida · media · ' + lastPlayed + ' jugado · ', 'Last session · average · ' + lastPlayed + ' played · ') +
+      fmtAgo(lastSession.end));
     drawGraph(lastSession.graph || [], (lastSession.graph || []).length);
     renderStats(lastSession);
   } else {
     body.dataset.level = 'none';
-    setText('gameName', 'Abre un juego para ver los FPS');
+    setText('gameName', L('Abre un juego para ver los FPS', 'Open a game to see its FPS'));
     setText('fpsNum', '--');
-    setText('heroSub', processName ? 'En primer plano: ' + processName : '');
+    setText('heroSub', processName ? L('En primer plano: ', 'In front: ') + processName : '');
     drawGraph([], 60);
     renderStats(null);
   }
@@ -620,4 +665,5 @@ function bootCheck() {
 }
 applyStyles();
 render();
+translatePage();
 bootCheck();

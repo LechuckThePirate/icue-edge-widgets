@@ -13,6 +13,48 @@ var BRIDGE_URL = 'ws://127.0.0.1:' + (DEV_PORT || '47823');
 var RECONNECT_MS = 3000;
 
 var $ = function (id) { return document.getElementById(id); };
+
+// ---------------------------------------------------------------- language
+// Setting "language": "auto" follows the Windows display language (the bridge asks Windows;
+// iCUE's built-in browser only knows iCUE's own language), or "es" / "en" chosen by hand.
+// ?lang=es|en forces one in a browser preview.
+var WIN_LANG_KEY = 'edgewidgets:windowsLanguage';
+function pickLang() {
+  var forced = (location.search.match(/[?&]lang=([a-z]+)/) || [])[1];
+  var choice = forced || getIcueProperty('language');
+  if (choice === 'es' || choice === 'en') return choice;
+  var win = '';
+  try { win = localStorage.getItem(WIN_LANG_KEY) || ''; } catch (e) { /* no storage */ }
+  var l = win || (navigator.languages && navigator.languages[0]) || navigator.language || '';
+  return /^es/i.test(l) ? 'es' : 'en';
+}
+var LANG = pickLang();
+function L(es, en) { return LANG === 'es' ? es : en; }
+// Static text in index.html keeps its English version in data-en / data-en-aria.
+function translatePage() {
+  document.documentElement.lang = LANG;
+  Array.prototype.forEach.call(document.querySelectorAll('[data-en]'), function (el) {
+    if (el.getAttribute('data-es') === null) el.setAttribute('data-es', el.textContent);
+    el.textContent = el.getAttribute(LANG === 'es' ? 'data-es' : 'data-en');
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-en-aria]'), function (el) {
+    if (el.getAttribute('data-es-aria') === null) el.setAttribute('data-es-aria', el.getAttribute('aria-label') || '');
+    el.setAttribute('aria-label', el.getAttribute(LANG === 'es' ? 'data-es-aria' : 'data-en-aria'));
+  });
+}
+// Re-checks the language after a settings change or a report from the bridge; true if it changed.
+function updateLang() {
+  var l = pickLang();
+  if (l === LANG) return false;
+  LANG = l;
+  translatePage();
+  return true;
+}
+function setWindowsLanguage(code) {
+  try { localStorage.setItem(WIN_LANG_KEY, String(code || '')); } catch (e) { /* no storage */ }
+  return updateLang();
+}
+
 var el = {
   root: document.querySelector('.widget-root'),
   statusDot: $('statusDot'),
@@ -85,6 +127,7 @@ function applyStyles() {
 }
 
 function onIcueDataUpdated() {
+  updateLang();
   applyStyles();
   render();
 }
@@ -112,7 +155,8 @@ function connect() {
     var msg;
     try { msg = JSON.parse(ev.data); } catch (e) { return; }
     if (!msg) return;
-    if (msg.type === 'state') { state = msg.data; render(); }
+    if (msg.type === 'lang') { if (setWindowsLanguage(msg.lang)) render(); }
+    else if (msg.type === 'state') { state = msg.data; render(); }
     else if (msg.type === 'guilds') onGuilds(msg.data || []);
     else if (msg.type === 'channels') onChannels(msg.guildId, msg.data || [], msg.error);
   };
@@ -169,19 +213,19 @@ function render() {
 
   // central message
   if (!connected) {
-    setMessage('No encuentro el puente DiscordEdge<small>Arráncalo en el PC (start-hidden.vbs)</small>');
+    setMessage(L('No encuentro el puente DiscordEdge', 'DiscordEdge bridge not found') + '<small>' + L('Arráncalo en el PC', 'Start it on the PC') + ' (start-hidden.vbs)</small>');
   } else if (!state || state.status === 'starting') {
     setMessage('Conectando…');
   } else if (state.status === 'no-config') {
-    setMessage('Falta configurar la app de Discord<small>Edita bridge\\config.json</small>');
+    setMessage(L('Falta configurar la app de Discord', 'The Discord app is not set up') + '<small>' + L('Edita', 'Edit') + ' bridge\\config.json</small>');
   } else if (state.status === 'discord-off') {
-    setMessage('Discord no está abierto<small>Se conectará solo cuando lo abras</small>');
+    setMessage(L('Discord no está abierto', 'Discord is not open') + '<small>' + L('Se conectará solo cuando lo abras', 'It will connect when you open it') + '</small>');
   } else if (state.status === 'authorizing') {
-    setMessage('Acepta la autorización en Discord<small>Aparece una ventana en la app de Discord</small>');
+    setMessage(L('Acepta la autorización en Discord', 'Accept the authorization in Discord') + '<small>' + L('Aparece una ventana en la app de Discord', 'A window shows up in the Discord app') + '</small>');
   } else if (state.status === 'error') {
-    setMessage('Error de conexión<small>' + escapeHtml(state.message || '') + '</small>');
+    setMessage(L('Error de conexión', 'Connection error') + '<small>' + escapeHtml(state.message || '') + '</small>');
   } else if (!state.channel) {
-    setMessage('No estás en un canal de voz');
+    setMessage(L('No estás en un canal de voz', 'You are not in a voice channel'));
   } else {
     setMessage('');
   }
@@ -310,10 +354,10 @@ function renderNotifications(list) {
 
 function timeAgo(ts) {
   var s = Math.max(0, Math.round((Date.now() - ts) / 1000));
-  if (s < 60) return 'ahora';
+  if (s < 60) return L('ahora', 'now');
   var m = Math.round(s / 60);
-  if (m < 60) return 'hace ' + m + ' min';
-  return 'hace ' + Math.round(m / 60) + ' h';
+  if (m < 60) return L('hace ' + m + ' min', m + ' min ago');
+  return L('hace ' + Math.round(m / 60) + ' h', Math.round(m / 60) + ' h ago');
 }
 
 function escapeHtml(s) {
@@ -362,7 +406,7 @@ function renderSheet() {
   el.sheetName.textContent = m.name;
   if (!dragging) showVolume(m.volume);
   el.sheetMute.classList.toggle('active', !!m.localMute);
-  el.sheetMute.textContent = m.localMute ? 'Silenciado para mí (tocar para activar)' : 'Silenciar para mí';
+  el.sheetMute.textContent = m.localMute ? L('Silenciado para mí (tocar para activar)', 'Muted for me (tap to unmute)') : L('Silenciar para mí', 'Mute for me');
 }
 
 function sendVolume(v, force) {
@@ -438,7 +482,7 @@ function openChannels() {
   if (!state || state.status !== 'ready') return;
   chanSheet.hidden = false;
   selectedGuild = (state.channel && state.channel.guildId) || selectedGuild;
-  chanList.innerHTML = '<div class="chan-empty">Cargando canales…</div>';
+  chanList.innerHTML = '<div class="chan-empty">' + L('Cargando canales…', 'Loading channels…') + '</div>';
   $('btnLeave').hidden = !state.channel;
   send('listGuilds');
   clearInterval(chanRefresh);
@@ -453,7 +497,7 @@ function closeChannels() {
 function selectGuild(id) {
   selectedGuild = id;
   renderGuilds();
-  chanList.innerHTML = '<div class="chan-empty">Cargando canales…</div>';
+  chanList.innerHTML = '<div class="chan-empty">' + L('Cargando canales…', 'Loading channels…') + '</div>';
   send('listChannels', { guildId: id });
 }
 
@@ -462,7 +506,7 @@ function onGuilds(list) {
   if (!guilds.some(function (g) { return g.id === selectedGuild; })) selectedGuild = guilds.length ? guilds[0].id : '';
   renderGuilds();
   if (selectedGuild) send('listChannels', { guildId: selectedGuild });
-  else chanList.innerHTML = '<div class="chan-empty">No hay servidores</div>';
+  else chanList.innerHTML = '<div class="chan-empty">' + L('No hay servidores', 'No servers') + '</div>';
 }
 
 function renderGuilds() {
@@ -483,8 +527,8 @@ function renderGuilds() {
 
 function onChannels(guildId, list, error) {
   if (guildId !== selectedGuild || chanSheet.hidden) return;
-  if (error) { chanList.innerHTML = '<div class="chan-empty">No se pudieron leer los canales</div>'; return; }
-  if (!list.length) { chanList.innerHTML = '<div class="chan-empty">Este servidor no tiene canales de voz que puedas ver</div>'; return; }
+  if (error) { chanList.innerHTML = '<div class="chan-empty">' + L('No se pudieron leer los canales', 'Could not read the channels') + '</div>'; return; }
+  if (!list.length) { chanList.innerHTML = '<div class="chan-empty">' + L('Este servidor no tiene canales de voz que puedas ver', 'This server has no voice channels you can see') + '</div>'; return; }
   var scroll = chanList.scrollTop;
   chanList.innerHTML = '';
   list.forEach(function (c) {
@@ -535,4 +579,5 @@ function bootCheck() {
   if (bootAttempts < 15) { bootAttempts++; setTimeout(bootCheck, 100); return; }
   onIcueInitialized(); // plain browser (development)
 }
+translatePage();
 bootCheck();

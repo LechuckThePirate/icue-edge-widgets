@@ -1,0 +1,52 @@
+{
+  "en": {
+    "translation": {
+      "Target FPS (your monitor Hz)": "Target FPS (your monitor Hz)",
+      "Seconds in the graph": "Seconds in the graph",
+      "Show GPU and CPU": "Show GPU and CPU",
+      "GPU: temperature": "GPU: temperature",
+      "GPU: load": "GPU: load",
+      "CPU: temperature": "CPU: temperature",
+      "CPU: load": "CPU: load",
+      "Show the last session after leaving the game": "Show the last session after leaving the game",
+      "Apps that are not games (comma separated)": "Apps that are not games (comma separated)",
+      "Text color": "Text color",
+      "Accent color": "Accent color",
+      "Background color": "Background color",
+      "Background transparency": "Background transparency",
+      "Green: at or above the target. Yellow: above 75 %. Red: below.": "Green: at or above the target. Yellow: above 75 %. Red: below.",
+      "GPU and CPU sensors": "GPU and CPU sensors",
+      "Leave a sensor empty and the widget picks one automatically.": "Leave a sensor empty and the widget picks one automatically.",
+      "Personalization": "Personalization",
+      "Language": "Language",
+      "Automatic (Windows)": "Automatic (Windows)",
+      "Spanish": "Español",
+      "English": "English"
+    }
+  },
+  "es": {
+    "translation": {
+      "Target FPS (your monitor Hz)": "FPS objetivo (Hz de tu monitor)",
+      "Seconds in the graph": "Segundos en la gráfica",
+      "Show GPU and CPU": "Mostrar GPU y CPU",
+      "GPU: temperature": "GPU: temperatura",
+      "GPU: load": "GPU: carga",
+      "CPU: temperature": "CPU: temperatura",
+      "CPU: load": "CPU: carga",
+      "Show the last session after leaving the game": "Mostrar la última partida al salir del juego",
+      "Apps that are not games (comma separated)": "Apps que no son juegos (separadas por comas)",
+      "Text color": "Color del texto",
+      "Accent color": "Color de acento",
+      "Background color": "Color de fondo",
+      "Background transparency": "Transparencia del fondo",
+      "Green: at or above the target. Yellow: above 75 %. Red: below.": "Verde: en el objetivo o por encima. Amarillo: por encima del 75 %. Rojo: por debajo.",
+      "GPU and CPU sensors": "Sensores de GPU y CPU",
+      "Leave a sensor empty and the widget picks one automatically.": "Si dejas un sensor vacío, el widget elige uno automáticamente.",
+      "Personalization": "Personalización",
+      "Language": "Idioma",
+      "Automatic (Windows)": "Automático (Windows)",
+      "Spanish": "Español",
+      "English": "English"
+    }
+  }
+}

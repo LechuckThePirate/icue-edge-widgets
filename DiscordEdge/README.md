@@ -81,6 +81,7 @@ Después, añade el widget a la pantalla. Funciona en todos los tamaños, horizo
 - Mostrar menciones y DMs
 - Mostrar nombres
 - Mostrar canal y servidor
+- Idioma: automático (el de Windows), español o inglés
 - Colores de texto, acento y fondo, y transparencia del fondo
 
 ## Probar sin Discord

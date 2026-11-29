@@ -7,6 +7,7 @@ import readline from 'node:readline';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createWsServer } from './ws-server.mjs';
+import { sendWindowsLanguage } from './windows-lang.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.SYSTEM_EDGE_PORT) || 47824;
@@ -256,6 +257,7 @@ const server = createWsServer({
   onConnection(client) {
     clients.add(client);
     client.send(JSON.stringify({ type: 'state', data: state }));
+    sendWindowsLanguage(client);
     client.on('close', () => clients.delete(client));
   },
 });

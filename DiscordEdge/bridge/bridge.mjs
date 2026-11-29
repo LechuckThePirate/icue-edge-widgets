@@ -6,6 +6,7 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { DiscordIpc } from './discord-ipc.mjs';
 import { createWsServer } from './ws-server.mjs';
+import { sendWindowsLanguage } from './windows-lang.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(process.env.APPDATA || path.join(os.homedir(), '.config'), 'DiscordEdge');
@@ -509,6 +510,7 @@ const server = createWsServer({
   onConnection(client) {
     clients.add(client);
     client.send(JSON.stringify({ type: 'state', data: state }));
+    sendWindowsLanguage(client);
     client.on('message', (text) => {
       let msg;
       try { msg = JSON.parse(text); } catch { return; }

@@ -6,19 +6,20 @@
   <title>'DiscordEdge'</title>
   <link rel="icon" type="image/svg+xml" href="resources/icon.svg" />
 
-  <meta name="x-icue-property" content="showNotifications" data-label="'Mostrar menciones y DMs'" data-type="switch" data-default="true" />
-  <meta name="x-icue-property" content="showNames" data-label="'Mostrar nombres'" data-type="switch" data-default="true" />
-  <meta name="x-icue-property" content="showChannel" data-label="'Mostrar canal y servidor'" data-type="switch" data-default="true" />
+  <meta name="x-icue-property" content="showNotifications" data-label="tr('Show mentions and DMs')" data-type="switch" data-default="true" />
+  <meta name="x-icue-property" content="showNames" data-label="tr('Show names')" data-type="switch" data-default="true" />
+  <meta name="x-icue-property" content="showChannel" data-label="tr('Show channel and server')" data-type="switch" data-default="true" />
 
-  <meta name="x-icue-property" content="textColor" data-label="'Color del texto'" data-type="color" data-default="'#ffffff'" />
-  <meta name="x-icue-property" content="accentColor" data-label="'Color de acento'" data-type="color" data-default="'#5865f2'" />
-  <meta name="x-icue-property" content="backgroundColor" data-label="'Color de fondo'" data-type="color" data-default="'#000000'" />
-  <meta name="x-icue-property" content="transparency" data-label="'Transparencia del fondo'" data-type="slider" data-default="100" data-min="0" data-max="100" data-step="1" data-unit-label="'%'" />
+  <meta name="x-icue-property" content="language" data-label="tr('Language')" data-type="combobox" data-values="[{'key':'auto','value':tr('Automatic (Windows)')},{'key':'es','value':tr('Spanish')},{'key':'en','value':tr('English')}]" data-default="'auto'" />
+  <meta name="x-icue-property" content="textColor" data-label="tr('Text color')" data-type="color" data-default="'#ffffff'" />
+  <meta name="x-icue-property" content="accentColor" data-label="tr('Accent color')" data-type="color" data-default="'#5865f2'" />
+  <meta name="x-icue-property" content="backgroundColor" data-label="tr('Background color')" data-type="color" data-default="'#000000'" />
+  <meta name="x-icue-property" content="transparency" data-label="tr('Background transparency')" data-type="slider" data-default="100" data-min="0" data-max="100" data-step="1" data-unit-label="'%'" />
 
   <script type="application/json" id="x-icue-groups">
   [
-    { "title": "'DiscordEdge'", "properties": ["showNotifications", "showNames", "showChannel"], "info": "'Necesita el puente DiscordEdge abierto en el PC (puerto 47823).'" },
-    { "title": "'Personalizaci\u00f3n'", "properties": ["textColor", "accentColor", "backgroundColor", "transparency"] }
+    { "title": "'DiscordEdge'", "properties": ["showNotifications", "showNames", "showChannel"], "info": "tr('Needs the DiscordEdge bridge running on the PC (port 47823).')" },
+    { "title": "tr('Personalization')", "properties": ["language", "textColor", "accentColor", "backgroundColor", "transparency"] }
   ]
   </script>
 
@@ -35,7 +36,7 @@
           <span class="channel-name" id="channelName">DiscordEdge</span>
           <span class="guild-name" id="guildName"></span>
         </div>
-        <button class="chan-btn" id="btnChannels" type="button" aria-label="Cambiar de canal">
+        <button class="chan-btn" id="btnChannels" type="button" aria-label="Cambiar de canal" data-en-aria="Change channel">
           <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
           <svg class="chev" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
         </button>
@@ -46,15 +47,15 @@
       </div>
 
       <div class="controls">
-        <button class="ctl" id="btnMute" type="button" aria-label="Micro">
+        <button class="ctl" id="btnMute" type="button" aria-label="Micro" data-en-aria="Mic">
           <svg class="on" viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11z"/></svg>
           <svg class="off" viewBox="0 0 24 24"><path d="M19 11h-2a5 5 0 0 1-.7 2.56l1.46 1.46A6.96 6.96 0 0 0 19 11zM15 11V5a3 3 0 0 0-5.94-.6L15 10.34zM4.27 3 3 4.27l6 6V11a3 3 0 0 0 4.5 2.6l1.65 1.65A5 5 0 0 1 7 11H5a7 7 0 0 0 6 6.92V21h2v-3.08a6.9 6.9 0 0 0 3.32-1.33L19.73 20 21 18.73z"/></svg>
-          <span class="ctl-label" id="lblMute">Micro</span>
+          <span class="ctl-label" id="lblMute" data-en="Mic">Micro</span>
         </button>
-        <button class="ctl" id="btnDeaf" type="button" aria-label="Sonido">
+        <button class="ctl" id="btnDeaf" type="button" aria-label="Sonido" data-en-aria="Sound">
           <svg class="on" viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0-9 9v7a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2H5v-1a7 7 0 0 1 14 0v1h-2a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2v-7a9 9 0 0 0-9-9z"/></svg>
           <svg class="off" viewBox="0 0 24 24"><path d="M3.27 2 2 3.27l3.3 3.3A8.94 8.94 0 0 0 3 12v7a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2H5v-1c0-1.5.46-2.88 1.25-4.03L15 15.73V19a2 2 0 0 0 2 2h1.73l2 2L22 21.73zM12 5a7 7 0 0 1 7 7v1h-2a2 2 0 0 0-1.42.6l4.8 4.8c.39-.36.62-.86.62-1.4v-5a9 9 0 0 0-13.8-7.6l1.46 1.46A6.96 6.96 0 0 1 12 5z"/></svg>
-          <span class="ctl-label" id="lblDeaf">Sonido</span>
+          <span class="ctl-label" id="lblDeaf" data-en="Sound">Sonido</span>
         </button>
       </div>
 
@@ -65,11 +66,11 @@
 
       <div class="notifications-panel" id="notifPanel">
         <div class="panel-title">
-          <span>Menciones y DMs</span>
-          <button class="link-btn" id="btnClear" type="button">Limpiar</button>
+          <span data-en="Mentions and DMs">Menciones y DMs</span>
+          <button class="link-btn" id="btnClear" type="button" data-en="Clear">Limpiar</button>
         </div>
         <div class="notifications" id="notifications"></div>
-        <div class="notif-empty" id="notifEmpty">Nada nuevo</div>
+        <div class="notif-empty" id="notifEmpty" data-en="Nothing new">Nada nuevo</div>
       </div>
     </div>
 
@@ -78,7 +79,7 @@
         <div class="sheet-head">
           <img class="sheet-avatar" id="sheetAvatar" alt="" />
           <div class="sheet-name" id="sheetName"></div>
-          <button class="icon-btn" id="sheetClose" type="button" aria-label="Cerrar">
+          <button class="icon-btn" id="sheetClose" type="button" aria-label="Cerrar" data-en-aria="Close">
             <svg viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
           </button>
         </div>
@@ -91,7 +92,7 @@
           <button class="step-btn" id="volUp" type="button">+</button>
           <div class="vol-value" id="volValue">100%</div>
         </div>
-        <button class="sheet-mute" id="sheetMute" type="button">Silenciar para m&#237;</button>
+        <button class="sheet-mute" id="sheetMute" type="button" data-en="Mute for me">Silenciar para m&#237;</button>
       </div>
     </div>
 
@@ -99,12 +100,12 @@
       <div class="sheet-card chan-card">
         <div class="chan-head">
           <div class="guilds" id="guildList"></div>
-          <button class="icon-btn" id="chanClose" type="button" aria-label="Cerrar">
+          <button class="icon-btn" id="chanClose" type="button" aria-label="Cerrar" data-en-aria="Close">
             <svg viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
           </button>
         </div>
         <div class="chan-list" id="chanList"></div>
-        <button class="sheet-mute leave-btn" id="btnLeave" type="button">Desconectar del canal</button>
+        <button class="sheet-mute leave-btn" id="btnLeave" type="button" data-en="Leave the channel">Desconectar del canal</button>
       </div>
     </div>
   </div>

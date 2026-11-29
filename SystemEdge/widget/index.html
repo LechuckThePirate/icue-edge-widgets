@@ -6,21 +6,22 @@
   <title>'SystemEdge'</title>
   <link rel="icon" type="image/svg+xml" href="resources/icon.svg" />
 
-  <meta name="x-icue-property" content="showProcs" data-label="'Mostrar programas'" data-type="switch" data-default="true" />
-  <meta name="x-icue-property" content="procCount" data-label="'Programas a mostrar'" data-type="slider" data-default="5" data-min="3" data-max="6" data-step="1" />
-  <meta name="x-icue-property" content="showDram" data-label="'Mostrar frecuencia y latencias'" data-type="switch" data-default="true" />
-  <meta name="x-icue-property" content="showGraphs" data-label="'Mostrar gr\u00e1ficas'" data-type="switch" data-default="true" />
-  <meta name="x-icue-property" content="diskTempWarn" data-label="'Aviso de temperatura de disco'" data-type="slider" data-default="55" data-min="35" data-max="80" data-step="1" data-unit-label="'\u00b0C'" />
+  <meta name="x-icue-property" content="showProcs" data-label="tr('Show programs')" data-type="switch" data-default="true" />
+  <meta name="x-icue-property" content="procCount" data-label="tr('Programs to show')" data-type="slider" data-default="5" data-min="3" data-max="6" data-step="1" />
+  <meta name="x-icue-property" content="showDram" data-label="tr('Show frequency and timings')" data-type="switch" data-default="true" />
+  <meta name="x-icue-property" content="showGraphs" data-label="tr('Show graphs')" data-type="switch" data-default="true" />
+  <meta name="x-icue-property" content="diskTempWarn" data-label="tr('Disk temperature warning')" data-type="slider" data-default="55" data-min="35" data-max="80" data-step="1" data-unit-label="'\u00b0C'" />
 
-  <meta name="x-icue-property" content="textColor" data-label="'Color del texto'" data-type="color" data-default="'#ffffff'" />
-  <meta name="x-icue-property" content="accentColor" data-label="'Color de acento'" data-type="color" data-default="'#f5a524'" />
-  <meta name="x-icue-property" content="backgroundColor" data-label="'Color de fondo'" data-type="color" data-default="'#000000'" />
-  <meta name="x-icue-property" content="transparency" data-label="'Transparencia del fondo'" data-type="slider" data-default="100" data-min="0" data-max="100" data-step="1" data-unit-label="'%'" />
+  <meta name="x-icue-property" content="language" data-label="tr('Language')" data-type="combobox" data-values="[{'key':'auto','value':tr('Automatic (Windows)')},{'key':'es','value':tr('Spanish')},{'key':'en','value':tr('English')}]" data-default="'auto'" />
+  <meta name="x-icue-property" content="textColor" data-label="tr('Text color')" data-type="color" data-default="'#ffffff'" />
+  <meta name="x-icue-property" content="accentColor" data-label="tr('Accent color')" data-type="color" data-default="'#f5a524'" />
+  <meta name="x-icue-property" content="backgroundColor" data-label="tr('Background color')" data-type="color" data-default="'#000000'" />
+  <meta name="x-icue-property" content="transparency" data-label="tr('Background transparency')" data-type="slider" data-default="100" data-min="0" data-max="100" data-step="1" data-unit-label="'%'" />
 
   <script type="application/json" id="x-icue-groups">
   [
-    { "title": "'SystemEdge'", "properties": ["showProcs", "procCount", "showDram", "showGraphs", "diskTempWarn"], "info": "'Necesita el puente SystemEdge abierto en el PC (puerto 47824).'" },
-    { "title": "'Personalizaci\u00f3n'", "properties": ["textColor", "accentColor", "backgroundColor", "transparency"] }
+    { "title": "'SystemEdge'", "properties": ["showProcs", "procCount", "showDram", "showGraphs", "diskTempWarn"], "info": "tr('Needs the SystemEdge bridge running on the PC (port 47824).')" },
+    { "title": "tr('Personalization')", "properties": ["language", "textColor", "accentColor", "backgroundColor", "transparency"] }
   ]
   </script>
 
@@ -51,7 +52,7 @@
       </section>
 
       <section class="card disks-card">
-        <div class="card-head"><span class="chip">DISCOS</span><span class="sub-head" id="diskNote"></span></div>
+        <div class="card-head"><span class="chip" data-en="DISKS">DISCOS</span><span class="sub-head" id="diskNote"></span></div>
         <div class="disks" id="disks"></div>
       </section>
     </div>

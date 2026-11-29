@@ -12,7 +12,9 @@ iCUE widgets for the **CORSAIR XENEON EDGE** touchscreen. They are HTML widgets 
 | [**FpsEdge**](FpsEdge/) | Real game FPS, average, 1 % low and a session graph, plus GPU and CPU temperature and load | SystemEdge bridge (recommended) |
 | [**MixerEdge**](MixerEdge/) | Per-app volume and level meter, a different audio output for each app, hide and reorder apps | MixerEdge bridge |
 
-The widgets' on-screen text is in **Spanish** only. Colours can be changed in each widget's settings in iCUE.
+The widgets are in **English and Spanish**. With the **Language** setting on "Automatic (Windows)", the default, they use Spanish when the Windows display language is Spanish and English otherwise. You can also pick the language by hand in each widget's settings. The setting names follow iCUE's language. Colours are changed in those same settings.
+
+HardwareEdge has no bridge, so it can't ask Windows: on automatic it uses iCUE's language.
 
 ## Screenshots
 
@@ -116,7 +118,9 @@ node MixerEdge\tools\dev-server.mjs
 
 Open `http://localhost:5178/?w=840&h=344`. If the demo bridge runs on another port, add `?port=NNNN` to the widget URL.
 
-The `<head>` of `index.html` must be XML with ASCII characters only, otherwise iCUE can't read it. `tools/ascii-head.mjs` turns accented letters into `\uXXXX` escapes.
+Add `&lang=es` or `&lang=en` to the URL to force a language in the preview.
+
+The `<head>` of `index.html` must be XML with ASCII characters only, otherwise iCUE can't read it. That is why the setting names are English keys, `tr('...')`, with their text in each language in `translation.json`. `tools/i18n-head.mjs` converts Spanish labels into that format. The widget's own text uses `L('español', 'English')` in the code and `data-en="..."` in the HTML.
 
 ## License
 

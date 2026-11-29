@@ -19,6 +19,48 @@ var HISTORY_LEN = 90;
 var GB = 1024 * 1024 * 1024;
 
 var $ = function (id) { return document.getElementById(id); };
+
+// ---------------------------------------------------------------- language
+// Setting "language": "auto" follows the Windows display language (the bridge asks Windows;
+// iCUE's built-in browser only knows iCUE's own language), or "es" / "en" chosen by hand.
+// ?lang=es|en forces one in a browser preview.
+var WIN_LANG_KEY = 'edgewidgets:windowsLanguage';
+function pickLang() {
+  var forced = (location.search.match(/[?&]lang=([a-z]+)/) || [])[1];
+  var choice = forced || getIcueProperty('language');
+  if (choice === 'es' || choice === 'en') return choice;
+  var win = '';
+  try { win = localStorage.getItem(WIN_LANG_KEY) || ''; } catch (e) { /* no storage */ }
+  var l = win || (navigator.languages && navigator.languages[0]) || navigator.language || '';
+  return /^es/i.test(l) ? 'es' : 'en';
+}
+var LANG = pickLang();
+function L(es, en) { return LANG === 'es' ? es : en; }
+// Static text in index.html keeps its English version in data-en / data-en-aria.
+function translatePage() {
+  document.documentElement.lang = LANG;
+  Array.prototype.forEach.call(document.querySelectorAll('[data-en]'), function (el) {
+    if (el.getAttribute('data-es') === null) el.setAttribute('data-es', el.textContent);
+    el.textContent = el.getAttribute(LANG === 'es' ? 'data-es' : 'data-en');
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-en-aria]'), function (el) {
+    if (el.getAttribute('data-es-aria') === null) el.setAttribute('data-es-aria', el.getAttribute('aria-label') || '');
+    el.setAttribute('aria-label', el.getAttribute(LANG === 'es' ? 'data-es-aria' : 'data-en-aria'));
+  });
+}
+// Re-checks the language after a settings change or a report from the bridge; true if it changed.
+function updateLang() {
+  var l = pickLang();
+  if (l === LANG) return false;
+  LANG = l;
+  translatePage();
+  return true;
+}
+function setWindowsLanguage(code) {
+  try { localStorage.setItem(WIN_LANG_KEY, String(code || '')); } catch (e) { /* no storage */ }
+  return updateLang();
+}
+
 var state = null;
 var connected = false;
 var ramHistory = [];
@@ -61,6 +103,7 @@ function applyStyles() {
 }
 
 function onIcueDataUpdated() {
+  updateLang();
   applyStyles();
   render();
 }
@@ -143,6 +186,7 @@ function connect() {
   ws.onmessage = function (ev) {
     var msg;
     try { msg = JSON.parse(ev.data); } catch (e) { return; }
+    if (msg && msg.type === 'lang') { if (setWindowsLanguage(msg.lang)) render(); return; }
     if (!msg || msg.type !== 'state' || !msg.data) return;
     state = msg.data;
     if (state.ts) sample();
@@ -172,7 +216,7 @@ function sample() {
 
 // ---------------------------------------------------------------- formatting
 function fmtGB(bytes, decimals) {
-  return (bytes / GB).toFixed(decimals === undefined ? 1 : decimals).replace('.', ',');
+  return (bytes / GB).toFixed(decimals === undefined ? 1 : decimals).replace('.', L(',', '.'));
 }
 
 function fmtRate(bps) {
@@ -180,9 +224,9 @@ function fmtRate(bps) {
   if (bps < 1024 * 1024) return { v: String(Math.round(bps / 1024)), u: 'KB/s' };
   if (bps < GB) {
     var mb = bps / (1024 * 1024);
-    return { v: (mb < 10 ? mb.toFixed(1) : String(Math.round(mb))).replace('.', ','), u: 'MB/s' };
+    return { v: (mb < 10 ? mb.toFixed(1) : String(Math.round(mb))).replace('.', L(',', '.')), u: 'MB/s' };
   }
-  return { v: (bps / GB).toFixed(2).replace('.', ','), u: 'GB/s' };
+  return { v: (bps / GB).toFixed(2).replace('.', L(',', '.')), u: 'GB/s' };
 }
 
 function sparkPath(h, max) {
@@ -207,7 +251,8 @@ function render() {
   var msg = $('message');
   if (!connected || !state) {
     msg.hidden = false;
-    msg.innerHTML = connected ? 'Conectando…' : 'No encuentro el puente SystemEdge<small>Arráncalo en el PC (bridge\\start-hidden.vbs)</small>';
+    msg.innerHTML = connected ? L('Conectando…', 'Connecting…')
+      : L('No encuentro el puente SystemEdge', 'SystemEdge bridge not found') + '<small>' + L('Arráncalo en el PC', 'Start it on the PC') + ' (bridge\\start-hidden.vbs)</small>';
     document.body.classList.add('offline');
     return;
   }
@@ -227,7 +272,7 @@ function renderRam() {
   $('ramArc').style.strokeDasharray = (Math.max(0, Math.min(1, pct / 100)) * 75).toFixed(2) + ' 100';
   $('ramUsed').textContent = fmtGB(r.used);
   $('ramTotal').textContent = Math.round(r.total / GB);
-  $('ramFree').textContent = fmtGB(r.total - r.used) + ' GB libres';
+  $('ramFree').textContent = fmtGB(r.total - r.used) + L(' GB libres', ' GB free');
   var card = document.querySelector('.ram-card');
   card.classList.toggle('warn', pct >= 80 && pct < 90);
   card.classList.toggle('hot', pct >= 90);
@@ -257,7 +302,7 @@ function renderDisks() {
   var box = $('disks');
   var disks = state.disks || [];
   var warn = clampRange(prop('diskTempWarn', 55), 0, 120, 55);
-  $('diskNote').textContent = state.tempsAvailable ? '' : 'temperaturas: requiere admin';
+  $('diskNote').textContent = state.tempsAvailable ? '' : L('temperaturas: requiere admin', 'temperatures: needs admin');
 
   var seen = {};
   disks.forEach(function (d, idx) {
@@ -326,4 +371,5 @@ function bootCheck() {
   startWithPlugin(createMockPlugin());
 }
 applyStyles();
+translatePage();
 bootCheck();

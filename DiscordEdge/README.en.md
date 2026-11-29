@@ -10,7 +10,7 @@ iCUE widget for the **CORSAIR XENEON EDGE** that controls Discord from the touch
 - **Switch voice channel**: pick a server and channel from the widget itself.
 - **Mentions and DMs**: a list of your Discord notifications. Tap one to dismiss it or press «Limpiar» (clear).
 
-The widget's on-screen text is in Spanish.
+The widget is in English and Spanish: it follows the Windows display language, or the one you pick in its settings.
 
 ```
 Xeneon Edge (iCUE widget)  <-- ws://127.0.0.1:47823 -->  bridge (Node.js)  <-- local RPC -->  Discord
@@ -83,6 +83,7 @@ Then add the widget to the screen. It works in every size, horizontal and vertic
 - Show mentions and DMs
 - Show names
 - Show channel and server
+- Language: automatic (Windows), Spanish or English
 - Text, accent and background colours, and background transparency
 
 ## Try it without Discord

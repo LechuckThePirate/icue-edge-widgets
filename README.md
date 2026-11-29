@@ -12,7 +12,9 @@ Widgets de iCUE para la pantalla táctil **CORSAIR XENEON EDGE**. Son widgets HT
 | [**FpsEdge**](FpsEdge/) | FPS reales del juego, media, 1 % bajo y gráfica de la sesión, además de temperatura y carga de GPU y CPU | Puente SystemEdge (recomendado) |
 | [**MixerEdge**](MixerEdge/) | Volumen y nivel por aplicación, salida de audio distinta para cada app, ocultar y reordenar apps | Puente MixerEdge |
 
-Todos los textos están en español y los colores se pueden cambiar en los ajustes de cada widget en iCUE.
+Los widgets están en **español e inglés**. Con el ajuste **Idioma** en «Automático (Windows)», que es el valor por defecto, salen en español si el idioma de pantalla de Windows es el español, y en inglés en cualquier otro caso. También puedes elegir el idioma a mano en los ajustes de cada widget. Los nombres de los ajustes siguen el idioma de iCUE. Los colores se cambian en esos mismos ajustes.
+
+HardwareEdge no tiene puente, así que no puede preguntar a Windows: en automático usa el idioma de iCUE.
 
 ## Capturas
 
@@ -116,7 +118,9 @@ node MixerEdge\tools\dev-server.mjs
 
 Abre `http://localhost:5178/?w=840&h=344`. Si el puente demo usa otro puerto, añade `?port=NNNN` a la URL del widget.
 
-La cabecera de `index.html` tiene que ser XML solo con caracteres ASCII, porque si no iCUE no la lee. `tools/ascii-head.mjs` convierte los acentos en escapes `\uXXXX`.
+Añade `&lang=es` o `&lang=en` a la URL para forzar un idioma en la vista previa.
+
+La cabecera de `index.html` tiene que ser XML solo con caracteres ASCII, porque si no iCUE no la lee. Por eso los nombres de los ajustes son claves en inglés, `tr('...')`, y sus textos en cada idioma están en `translation.json`. `tools/i18n-head.mjs` pasa etiquetas en español a ese formato. Los textos del propio widget usan `L('español', 'English')` en el código y `data-en="..."` en el HTML.
 
 ## Licencia
 

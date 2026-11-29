@@ -6,26 +6,27 @@
   <title>'FpsEdge'</title>
   <link rel="icon" type="image/svg+xml" href="resources/icon.svg" />
 
-  <meta name="x-icue-property" content="fpsTarget" data-label="'FPS objetivo (Hz de tu monitor)'" data-type="slider" data-default="60" data-min="30" data-max="360" data-step="1" data-unit-label="'FPS'" />
-  <meta name="x-icue-property" content="graphSeconds" data-label="'Segundos en la gr\u00e1fica'" data-type="slider" data-default="120" data-min="30" data-max="300" data-step="10" data-unit-label="'s'" />
-  <meta name="x-icue-property" content="showSystem" data-label="'Mostrar GPU y CPU'" data-type="switch" data-default="true" />
-  <meta name="x-icue-property" content="gpuTempSensor" data-label="'GPU: temperatura'" data-type="sensors-combobox" data-default="''" />
-  <meta name="x-icue-property" content="gpuLoadSensor" data-label="'GPU: carga'" data-type="sensors-combobox" data-default="''" />
-  <meta name="x-icue-property" content="cpuTempSensor" data-label="'CPU: temperatura'" data-type="sensors-combobox" data-default="''" />
-  <meta name="x-icue-property" content="cpuLoadSensor" data-label="'CPU: carga'" data-type="sensors-combobox" data-default="''" />
-  <meta name="x-icue-property" content="showLastSession" data-label="'Mostrar la \u00faltima partida al salir del juego'" data-type="switch" data-default="true" />
-  <meta name="x-icue-property" content="ignoreApps" data-label="'Apps que no son juegos (separadas por comas)'" data-type="textfield" data-default="''" />
+  <meta name="x-icue-property" content="fpsTarget" data-label="tr('Target FPS (your monitor Hz)')" data-type="slider" data-default="60" data-min="30" data-max="360" data-step="1" data-unit-label="'FPS'" />
+  <meta name="x-icue-property" content="graphSeconds" data-label="tr('Seconds in the graph')" data-type="slider" data-default="120" data-min="30" data-max="300" data-step="10" data-unit-label="'s'" />
+  <meta name="x-icue-property" content="showSystem" data-label="tr('Show GPU and CPU')" data-type="switch" data-default="true" />
+  <meta name="x-icue-property" content="gpuTempSensor" data-label="tr('GPU: temperature')" data-type="sensors-combobox" data-default="''" />
+  <meta name="x-icue-property" content="gpuLoadSensor" data-label="tr('GPU: load')" data-type="sensors-combobox" data-default="''" />
+  <meta name="x-icue-property" content="cpuTempSensor" data-label="tr('CPU: temperature')" data-type="sensors-combobox" data-default="''" />
+  <meta name="x-icue-property" content="cpuLoadSensor" data-label="tr('CPU: load')" data-type="sensors-combobox" data-default="''" />
+  <meta name="x-icue-property" content="showLastSession" data-label="tr('Show the last session after leaving the game')" data-type="switch" data-default="true" />
+  <meta name="x-icue-property" content="ignoreApps" data-label="tr('Apps that are not games (comma separated)')" data-type="textfield" data-default="''" />
 
-  <meta name="x-icue-property" content="textColor" data-label="'Color del texto'" data-type="color" data-default="'#ffffff'" />
-  <meta name="x-icue-property" content="accentColor" data-label="'Color de acento'" data-type="color" data-default="'#f5a524'" />
-  <meta name="x-icue-property" content="backgroundColor" data-label="'Color de fondo'" data-type="color" data-default="'#000000'" />
-  <meta name="x-icue-property" content="transparency" data-label="'Transparencia del fondo'" data-type="slider" data-default="100" data-min="0" data-max="100" data-step="1" data-unit-label="'%'" />
+  <meta name="x-icue-property" content="language" data-label="tr('Language')" data-type="combobox" data-values="[{'key':'auto','value':tr('Automatic (Windows)')},{'key':'es','value':tr('Spanish')},{'key':'en','value':tr('English')}]" data-default="'auto'" />
+  <meta name="x-icue-property" content="textColor" data-label="tr('Text color')" data-type="color" data-default="'#ffffff'" />
+  <meta name="x-icue-property" content="accentColor" data-label="tr('Accent color')" data-type="color" data-default="'#f5a524'" />
+  <meta name="x-icue-property" content="backgroundColor" data-label="tr('Background color')" data-type="color" data-default="'#000000'" />
+  <meta name="x-icue-property" content="transparency" data-label="tr('Background transparency')" data-type="slider" data-default="100" data-min="0" data-max="100" data-step="1" data-unit-label="'%'" />
 
   <script type="application/json" id="x-icue-groups">
   [
-    { "title": "'FpsEdge'", "properties": ["fpsTarget", "graphSeconds", "showSystem", "showLastSession", "ignoreApps"], "info": "'Verde: en el objetivo o por encima. Amarillo: por encima del 75 %. Rojo: por debajo.'" },
-    { "title": "'Sensores de GPU y CPU'", "properties": ["gpuTempSensor", "gpuLoadSensor", "cpuTempSensor", "cpuLoadSensor"], "info": "'Si dejas un sensor vac\u00edo, el widget elige uno autom\u00e1ticamente.'" },
-    { "title": "'Personalizaci\u00f3n'", "properties": ["textColor", "accentColor", "backgroundColor", "transparency"] }
+    { "title": "'FpsEdge'", "properties": ["fpsTarget", "graphSeconds", "showSystem", "showLastSession", "ignoreApps"], "info": "tr('Green: at or above the target. Yellow: above 75 %. Red: below.')" },
+    { "title": "tr('GPU and CPU sensors')", "properties": ["gpuTempSensor", "gpuLoadSensor", "cpuTempSensor", "cpuLoadSensor"], "info": "tr('Leave a sensor empty and the widget picks one automatically.')" },
+    { "title": "tr('Personalization')", "properties": ["language", "textColor", "accentColor", "backgroundColor", "transparency"] }
   ]
   </script>
 
@@ -39,7 +40,7 @@
       <section class="hero">
         <div class="game">
           <span class="live-dot" id="liveDot"></span>
-          <span class="game-name" id="gameName">Esperando un juego</span>
+          <span class="game-name" id="gameName" data-en="Waiting for a game">Esperando un juego</span>
         </div>
         <div class="fps-big"><span class="fps-num" id="fpsNum">--</span><span class="fps-unit">FPS</span></div>
         <div class="hero-sub" id="heroSub"></div>
@@ -64,10 +65,10 @@
       </section>
 
       <section class="stats">
-        <div class="stat"><span class="stat-label">Media</span><span class="stat-val" id="sAvg">--</span></div>
-        <div class="stat"><span class="stat-label">1 % bajo</span><span class="stat-val" id="sLow">--</span></div>
-        <div class="stat"><span class="stat-label">M&#237;n</span><span class="stat-val" id="sMin">--</span></div>
-        <div class="stat"><span class="stat-label">M&#225;x</span><span class="stat-val" id="sMax">--</span></div>
+        <div class="stat"><span class="stat-label" data-en="Average">Media</span><span class="stat-val" id="sAvg">--</span></div>
+        <div class="stat"><span class="stat-label" data-en="1 % low">1 % bajo</span><span class="stat-val" id="sLow">--</span></div>
+        <div class="stat"><span class="stat-label" data-en="Min">M&#237;n</span><span class="stat-val" id="sMin">--</span></div>
+        <div class="stat"><span class="stat-label" data-en="Max">M&#225;x</span><span class="stat-val" id="sMax">--</span></div>
       </section>
 
       <section class="sys" id="sys">

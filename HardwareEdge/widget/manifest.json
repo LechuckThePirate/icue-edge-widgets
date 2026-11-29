@@ -3,7 +3,7 @@
   "id": "com.lechuck.hardwareedge",
   "name": "HardwareEdge",
   "description": "Panel de hardware para la XENEON EDGE: temperatura, carga y ventilador de CPU y GPU con graficas, mas sensores extra a elegir.",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "preview_icon": "resources/icon.svg",
   "min_app_version": "5.54",
   "min_framework_version": "1.10.0",

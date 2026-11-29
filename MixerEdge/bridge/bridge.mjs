@@ -8,6 +8,7 @@ import readline from 'node:readline';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createWsServer } from './ws-server.mjs';
+import { sendWindowsLanguage } from './windows-lang.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.MIXER_EDGE_PORT) || 47825;
@@ -88,6 +89,11 @@ function sendToHelper(obj) {
 
 // ---------------------------------------------------------------- widget commands
 function handleCommand(msg) {
+  // the widget reports which language it picked, to make that easy to check in the log
+  if (msg.cmd === 'hello') {
+    const s = (v) => String(v ?? '').slice(0, 40);
+    return log(`Idioma del widget: ${s(msg.lang)} (navegador: ${s(msg.nav)}, iCUE: ${s(msg.icue)})`);
+  }
   const key = String(msg.key || '');
   if (!key) return;
   if (DEMO) return demoCommand(msg, key);
@@ -154,6 +160,7 @@ const server = createWsServer({
   onConnection(client) {
     clients.add(client);
     client.send(JSON.stringify({ type: 'state', data: state }));
+    sendWindowsLanguage(client);
     client.on('message', (text) => {
       let msg;
       try { msg = JSON.parse(text); } catch { return; }
