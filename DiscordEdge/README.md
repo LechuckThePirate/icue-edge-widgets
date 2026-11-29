@@ -1,10 +1,13 @@
 # DiscordEdge
 
+**Español** · [English](README.en.md)
+
 Widget de iCUE para la **CORSAIR XENEON EDGE** que controla Discord desde la pantalla táctil:
 
 - **Micro** y **Sonido** (silenciar / ensordecer) con un toque.
-- **Quién está hablando** en tu canal de voz: el avatar se ilumina en verde.
+- **Quién está hablando** en tu canal de voz: el avatar crece y se ilumina en verde.
 - **Volumen por persona**: toca a alguien para subirle o bajarle el volumen (0–200 %) o silenciarlo solo para ti.
+- **Cambiar de canal de voz**: elige servidor y canal desde el propio widget.
 - **Menciones y DMs**: lista de las notificaciones de Discord. Toca una para quitarla o pulsa «Limpiar».
 
 ```
@@ -56,6 +59,8 @@ Si Discord está cerrado, el puente espera y se conecta solo cuando lo abras.
 
 ## 3. Empaquetar e instalar el widget
 
+El `discordedge.icuewidget` ya empaquetado está en [Releases](https://github.com/LechuckThePirate/icue-edge-widgets/releases/latest). Si lo descargas de ahí, no necesitas este paso. Para empaquetarlo tú:
+
 ```powershell
 powershell -ExecutionPolicy Bypass -File DiscordEdge\tools\package.ps1
 ```
@@ -88,7 +93,7 @@ node DiscordEdge\bridge\bridge.mjs --demo
 node DiscordEdge\tools\dev-server.mjs
 ```
 
-Abre `http://localhost:5178/?w=840&h=696` (cambia `w` y `h` por el tamaño del hueco) para ver el widget con un canal de prueba.
+Abre `http://localhost:5178/?w=840&h=696` (cambia `w` y `h` por el tamaño del hueco) para ver el widget con un canal de prueba. `--demo=N` fija cuántas personas hay en él.
 
 ## Seguridad
 

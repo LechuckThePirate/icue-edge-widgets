@@ -1,5 +1,7 @@
 # icue-edge-widgets
 
+**Español** · [English](README.en.md)
+
 Widgets de iCUE para la pantalla táctil **CORSAIR XENEON EDGE**. Son widgets HTML (Widget API 1.10, iCUE 5.54 o superior). Algunos usan un pequeño puente local en Node.js para hacer lo que un widget no puede hacer solo.
 
 | Widget | Qué muestra | Necesita |
@@ -53,6 +55,12 @@ Los puentes solo escuchan en `127.0.0.1` y rechazan las conexiones de páginas w
 
 Los `.icuewidget` ya empaquetados están en [Releases](https://github.com/LechuckThePirate/icue-edge-widgets/releases/latest). Si lo descargas de ahí, sáltate el paso 1.
 
+No hay que compilar nada. Con solo el `.icuewidget`:
+
+- **HardwareEdge** funciona directamente.
+- **FpsEdge** funciona con los FPS de iCUE; para los FPS reales necesita el puente SystemEdge.
+- **SystemEdge**, **MixerEdge** y **DiscordEdge** necesitan su puente: hay que instalar Node.js, descargar el código fuente (*Source code* en la release) y seguir [Arrancar los puentes](#arrancar-los-puentes).
+
 1. Empaquétalo con la CLI oficial de Corsair. El script la descarga con `npx`:
 
    ```powershell
@@ -96,7 +104,7 @@ Para mandar cada app a una salida de audio distinta, MixerEdge usa la misma inte
 
 ## Desarrollo
 
-Cada widget tiene `tools/dev-server.mjs`, que lo enseña en el navegador al tamaño de un hueco de la Edge. Los puentes de Discord y Mixer tienen un modo demo con datos de prueba:
+Cada widget tiene `tools/dev-server.mjs`, que lo enseña en el navegador al tamaño de un hueco de la Edge. Los puentes de Discord, System y Mixer tienen un modo demo con datos de prueba:
 
 ```powershell
 node MixerEdge\bridge\bridge.mjs --demo
