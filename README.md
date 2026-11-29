@@ -118,7 +118,7 @@ node MixerEdge\tools\dev-server.mjs
 
 Abre `http://localhost:5178/?w=840&h=344`. Si el puente demo usa otro puerto, añade `?port=NNNN` a la URL del widget.
 
-Añade `&lang=es` o `&lang=en` a la URL para forzar un idioma en la vista previa.
+Añade `&lang=es` o `&lang=en` a la URL para forzar un idioma en la vista previa. Los puentes demo muestran sus datos de prueba en español; añade `--lang=en` para verlos en inglés.
 
 La cabecera de `index.html` tiene que ser XML solo con caracteres ASCII, porque si no iCUE no la lee. Por eso los nombres de los ajustes son claves en inglés, `tr('...')`, y sus textos en cada idioma están en `translation.json`. `tools/i18n-head.mjs` pasa etiquetas en español a ese formato. Los textos del propio widget usan `L('español', 'English')` en el código y `data-en="..."` en el HTML.
 

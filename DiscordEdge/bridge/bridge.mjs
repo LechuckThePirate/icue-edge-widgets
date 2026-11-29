@@ -423,18 +423,22 @@ function demoAvatar(name, n = 0) {
   return 'data:image/svg+xml,' + encodeURIComponent(svg);
 }
 
+// --lang=en shows the demo's sample data in English (default: Spanish).
+const DEMO_EN = process.argv.includes('--lang=en');
+const D = (es, en) => (DEMO_EN ? en : es);
+
 function startDemo() {
   const fake = (id, name, extra = {}) => ({
     id, name, avatar: demoAvatar(name),
     selfMute: false, selfDeaf: false, serverMute: false, serverDeaf: false,
     volume: 100, localMute: false, speaking: false, isMe: false, ...extra,
   });
-  state.user = { id: '1', name: 'Tú' };
-  state.channel = { id: 'c1', name: 'General', guildName: 'Los del WoW', guildId: 'g1' };
+  state.user = { id: '1', name: D('Tú', 'You') };
+  state.channel = { id: 'c1', name: 'General', guildName: DEMO_GUILDS[0].name, guildId: 'g1' };
   state.members = [
-    fake('1', 'Tú', { isMe: true }),
+    fake('1', D('Tú', 'You'), { isMe: true }),
     fake('2', 'Arthas'),
-    fake('3', 'Jaina Valiente', { volume: 140 }),
+    fake('3', D('Jaina Valiente', 'Jaina Proudmoore'), { volume: 140 }),
     fake('4', 'Thrall', { selfMute: true }),
     fake('5', 'Sylvanas', { localMute: true }),
     fake('6', 'Anduin'),
@@ -452,9 +456,9 @@ function startDemo() {
     broadcast();
   }, 900);
   const msgs = [
-    ['Arthas (#general, Los del WoW)', '@Tú ¿entras a la raid esta noche?'],
-    ['Jaina Valiente', 'Te he pasado el enlace por privado'],
-    ['Thrall (#bandas, Los del WoW)', '@Tú falta un healer'],
+    [D('Arthas (#general, Los del WoW)', 'Arthas (#general, WoW Crew)'), D('@Tú ¿entras a la raid esta noche?', '@You joining the raid tonight?')],
+    [D('Jaina Valiente', 'Jaina Proudmoore'), D('Te he pasado el enlace por privado', 'I sent you the link in a DM')],
+    [D('Thrall (#bandas, Los del WoW)', 'Thrall (#raids, WoW Crew)'), D('@Tú falta un healer', '@You we need a healer')],
   ];
   let k = 0;
   setInterval(() => {
@@ -466,14 +470,14 @@ function startDemo() {
 }
 
 const DEMO_GUILDS = [
-  { id: 'g1', name: 'Los del WoW', icon: demoAvatar('Los del WoW') },
-  { id: 'g2', name: 'La Taberna', icon: demoAvatar('La Taberna') },
-  { id: 'g3', name: 'Amigos', icon: '' },
+  { id: 'g1', name: D('Los del WoW', 'WoW Crew'), icon: demoAvatar(D('Los del WoW', 'WoW Crew')) },
+  { id: 'g2', name: D('La Taberna', 'The Tavern'), icon: demoAvatar(D('La Taberna', 'The Tavern')) },
+  { id: 'g3', name: D('Amigos', 'Friends'), icon: '' },
 ];
 const DEMO_CHANNELS = {
-  g1: [['c1', 'General'], ['c2', 'Banda heroica'], ['c3', 'Míticas+'], ['c4', 'AFK']],
-  g2: [['c5', 'Jugando en grupo'], ['c6', 'Charla'], ['c7', 'Streaming']],
-  g3: [['c8', 'Sala 1']],
+  g1: [['c1', 'General'], ['c2', D('Banda heroica', 'Heroic raid')], ['c3', D('Míticas+', 'Mythic+')], ['c4', 'AFK']],
+  g2: [['c5', D('Jugando en grupo', 'Group play')], ['c6', D('Charla', 'Chat')], ['c7', 'Streaming']],
+  g3: [['c8', D('Sala 1', 'Room 1')]],
 };
 
 function demoCommand(msg, reply) {
@@ -483,7 +487,7 @@ function demoCommand(msg, reply) {
       id, name, stage: false, position: i,
       members: id === state.channel?.id
         ? state.members.slice(0, 8).map((m) => ({ id: m.id, name: m.name, avatar: m.avatar }))
-        : Array.from({ length: (id.charCodeAt(1) * 7) % 4 }, (_, k) => ({ id: id + k, name: 'Usuario ' + k, avatar: demoAvatar('Usuario ' + k, id.charCodeAt(1)) })),
+        : Array.from({ length: (id.charCodeAt(1) * 7) % 4 }, (_, k) => ({ id: id + k, name: D('Usuario ', 'User ') + k, avatar: demoAvatar(D('Usuario ', 'User ') + k, id.charCodeAt(1)) })),
     }));
     return reply({ type: 'channels', guildId: msg.guildId, data: list });
   }

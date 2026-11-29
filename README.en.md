@@ -22,17 +22,17 @@ Taken with each widget's sample data, at the real size of an Edge slot. The Disc
 
 | DiscordEdge | HardwareEdge |
 |---|---|
-| <img src="docs/screenshots/discordedge.png" width="420" alt="DiscordEdge: voice channel with the avatars of who is speaking, mic and sound buttons, and mentions"> | <img src="docs/screenshots/hardwareedge.png" width="420" alt="HardwareEdge: CPU and GPU temperature, load and fans"> |
+| <img src="docs/screenshots/en/discordedge.png" width="420" alt="DiscordEdge: voice channel with the avatars of who is speaking, mic and sound buttons, and mentions"> | <img src="docs/screenshots/en/hardwareedge.png" width="420" alt="HardwareEdge: CPU and GPU temperature, load and fans"> |
 | **SystemEdge** | **FpsEdge** |
-| <img src="docs/screenshots/systemedge.png" width="420" alt="SystemEdge: RAM usage, frequency, timings, programs and disks"> | <img src="docs/screenshots/fpsedge.png" width="420" alt="FpsEdge: FPS, average, 1 % low and the session graph with an Alt-Tab cut"> |
+| <img src="docs/screenshots/en/systemedge.png" width="420" alt="SystemEdge: RAM usage, frequency, timings, programs and disks"> | <img src="docs/screenshots/en/fpsedge.png" width="420" alt="FpsEdge: FPS, average, 1 % low and the session graph with an Alt-Tab cut"> |
 
 **DiscordEdge in size S**: small buttons and avatars as big as they fit. Whoever is speaking grows and lights up green.
 
-<img src="docs/screenshots/discordedge-s.png" width="840" alt="DiscordEdge in size S: mic and sound on the left and fourteen avatars in two rows, the ones speaking bigger">
+<img src="docs/screenshots/en/discordedge-s.png" width="840" alt="DiscordEdge in size S: mic and sound on the left and fourteen avatars in two rows, the ones speaking bigger">
 
 **MixerEdge**
 
-<img src="docs/screenshots/mixeredge.png" width="840" alt="MixerEdge: one volume slider per app with its sound level and audio output">
+<img src="docs/screenshots/en/mixeredge.png" width="840" alt="MixerEdge: one volume slider per app with its sound level and audio output">
 
 ## How it works
 
@@ -118,7 +118,7 @@ node MixerEdge\tools\dev-server.mjs
 
 Open `http://localhost:5178/?w=840&h=344`. If the demo bridge runs on another port, add `?port=NNNN` to the widget URL.
 
-Add `&lang=es` or `&lang=en` to the URL to force a language in the preview.
+Add `&lang=es` or `&lang=en` to the URL to force a language in the preview. The demo bridges show their sample data in Spanish; add `--lang=en` to see it in English.
 
 The `<head>` of `index.html` must be XML with ASCII characters only, otherwise iCUE can't read it. That is why the setting names are English keys, `tr('...')`, with their text in each language in `translation.json`. `tools/i18n-head.mjs` converts Spanish labels into that format. The widget's own text uses `L('español', 'English')` in the code and `data-en="..."` in the HTML.
 

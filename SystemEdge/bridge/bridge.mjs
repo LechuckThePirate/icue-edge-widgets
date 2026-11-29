@@ -220,6 +220,10 @@ function fpsTick() {
 }
 
 // ---------------------------------------------------------------- demo
+// --lang=en shows the demo's sample data in English (default: Spanish).
+const DEMO_EN = process.argv.includes('--lang=en');
+const D = (es, en) => (DEMO_EN ? en : es);
+
 function startDemo() {
   const t0 = Date.now();
   setInterval(() => {
@@ -232,7 +236,7 @@ function startDemo() {
         { letter: 'E', read: 0, write: wave(80e6, 11), busy: wave(60, 11) },
       ],
       map: [
-        { disk: 0, model: 'Samsung SSD 850 EVO 500GB', letters: ['D'], labels: ['Nuevo vol'] },
+        { disk: 0, model: 'Samsung SSD 850 EVO 500GB', letters: ['D'], labels: [D('Nuevo vol', 'New Volume')] },
         { disk: 1, model: 'KINGSTON SA2000M81000G', letters: ['C'], labels: [''] },
         { disk: 2, model: 'Seagate Expansion SCSI Disk Device', letters: ['E'], labels: ['Seagate'] },
       ],

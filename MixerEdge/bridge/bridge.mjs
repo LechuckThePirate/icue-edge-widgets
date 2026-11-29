@@ -111,10 +111,14 @@ function handleCommand(msg) {
 }
 
 // ---------------------------------------------------------------- demo
+// --lang=en shows the demo's sample data in English (default: Spanish).
+const DEMO_EN = process.argv.includes('--lang=en');
+const D = (es, en) => (DEMO_EN ? en : es);
+
 function startDemo() {
   const devices = [
-    { id: 'd1', name: 'Altavoces (Realtek Audio)' },
-    { id: 'd2', name: 'Auriculares (USB Audio)' },
+    { id: 'd1', name: D('Altavoces (Realtek Audio)', 'Speakers (Realtek Audio)') },
+    { id: 'd2', name: D('Auriculares (USB Audio)', 'Headphones (USB Audio)') },
     { id: 'd3', name: 'LG HDR WFHD (AMD High Definition Audio Device)' },
   ];
   const apps = [
@@ -123,7 +127,7 @@ function startDemo() {
     { key: 'discord.exe', name: 'Discord', vol: 1, dev: '' },
     { key: 'chrome.exe', name: 'Google Chrome', vol: 0.45, dev: '' },
     { key: 'spotify.exe', name: 'Spotify', vol: 0.7, dev: '' },
-    { key: 'system', name: 'Sonidos del sistema', vol: 1, dev: '' },
+    { key: 'system', name: D('Sonidos del sistema', 'System sounds'), vol: 1, dev: '' },
   ].map((a) => ({ ...a, mute: false, peak: 0, active: true, icon: '', routable: a.key !== 'system' }));
   state = { ready: true, master: { vol: 0.35, mute: false, peak: 0, device: 'd1' }, devices, apps };
   setInterval(() => {
