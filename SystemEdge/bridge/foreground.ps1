@@ -17,7 +17,9 @@ while ($true) {
         $p = Get-Process -Id $fgPid
         $exe = if ($p) { $p.ProcessName + '.exe' } else { '' }
         $desc = if ($p -and $p.Description) { $p.Description } elseif ($p) { $p.ProcessName } else { '' }
-        [pscustomobject]@{ pid = [int]$fgPid; exe = $exe; name = [string]$desc } | ConvertTo-Json -Compress
+        $exePath = ''
+        try { if ($p) { $exePath = $p.Path } } catch { $exePath = '' }
+        [pscustomobject]@{ pid = [int]$fgPid; exe = $exe; name = [string]$desc; path = [string]$exePath } | ConvertTo-Json -Compress
         [Console]::Out.Flush()
     }
     Start-Sleep -Milliseconds 400

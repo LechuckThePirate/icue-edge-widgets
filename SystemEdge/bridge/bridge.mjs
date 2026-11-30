@@ -1,8 +1,10 @@
-// SystemEdge bridge: RAM usage, top programs by RAM and disk activity/temperature
-// for the SystemEdge iCUE widget. Serves ws://127.0.0.1:47824 (read-only data).
+// SystemEdge bridge: RAM usage, top programs by RAM and disk activity/temperature,
+// and FPS for the SystemEdge/FpsEdge iCUE widgets. Serves ws://127.0.0.1:47824
+// (read-only data) plus each game's icon at http://127.0.0.1:47824/icon/<file>.
 import os from 'node:os';
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import readline from 'node:readline';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -12,10 +14,11 @@ import { sendWindowsLanguage } from './windows-lang.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.SYSTEM_EDGE_PORT) || 47824;
 const DATA_DIR = path.join(process.env.APPDATA || path.join(os.homedir(), '.config'), 'SystemEdge');
+const ICON_DIR = path.join(DATA_DIR, 'icons');
 const LOG_FILE = path.join(DATA_DIR, 'bridge.log');
 const DEMO = process.argv.includes('--demo');
 
-fs.mkdirSync(DATA_DIR, { recursive: true });
+fs.mkdirSync(ICON_DIR, { recursive: true });
 fs.writeFileSync(LOG_FILE, '');
 function log(...args) {
   const line = `[${new Date().toLocaleTimeString()}] ${args.join(' ')}`;
@@ -143,7 +146,7 @@ const PRESENTMON = path.join(HERE, 'tools', 'PresentMon.exe');
 const FPS_WINDOW_S = 1;       // FPS = frames presented in the last second of PresentMon time
 const STALE_MS = 2500;        // no new frames for this long = the app stopped drawing
 let presentmon = null;
-let foreground = { pid: 0, exe: '', name: '' };
+let foreground = { pid: 0, exe: '', name: '', path: '' };
 // "pid|swapchain" -> array of { t: PresentMon time in seconds, at: arrival (ms) }.
 // PresentMon writes stdout in bursts, so arrival time is useless for counting:
 // frames are counted with PresentMon's own per-frame timestamp.
@@ -193,9 +196,37 @@ function startForegroundWatcher() {
     windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
   });
   readline.createInterface({ input: fgWatcher.stdout }).on('line', (line) => {
-    try { const d = JSON.parse(line); foreground = { pid: Number(d.pid) || 0, exe: d.exe || '', name: d.name || '' }; } catch { /* ignore */ }
+    try {
+      const d = JSON.parse(line);
+      foreground = { pid: Number(d.pid) || 0, exe: d.exe || '', name: d.name || '', path: d.path || '' };
+    } catch { /* ignore */ }
   });
   fgWatcher.on('exit', () => { fgWatcher = null; setTimeout(startForegroundWatcher, 3000); });
+}
+
+// ---------------------------------------------------------------- game icons
+// Extracts each game's own icon (the one Windows Explorer shows for its .exe) once
+// and caches it as a PNG, served at /icon/<file>. Extraction runs in the background
+// (a one-shot PowerShell process); until it finishes the widget falls back to showing
+// the game's initial letter.
+const iconAttempted = new Set();     // exe paths already extracted or tried and failed
+function iconFile(exePath) {
+  return 'game-' + crypto.createHash('sha1').update(exePath.toLowerCase()).digest('hex').slice(0, 16) + '.png';
+}
+function ensureIcon(exePath) {
+  if (!exePath) return '';
+  const file = iconFile(exePath);
+  const full = path.join(ICON_DIR, file);
+  if (fs.existsSync(full)) return `/icon/${file}`;
+  if (iconAttempted.has(exePath)) return '';
+  iconAttempted.add(exePath);
+  const script = path.join(HERE, 'extract-icon.ps1');
+  const p = spawn('powershell.exe', [
+    '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script,
+    '-ExePath', exePath, '-OutFile', full,
+  ], { windowsHide: true, stdio: 'ignore' });
+  p.on('error', () => iconAttempted.delete(exePath));
+  return '';
 }
 
 function fpsTick() {
@@ -215,7 +246,11 @@ function fpsTick() {
     if (fps > best) best = fps;                          // busiest swap chain of the app
   }
   best = Math.round(best * 10) / 10;
-  const msg = JSON.stringify({ type: 'fps', data: { ...foreground, fps: best, measuring: !!presentmon, ts: now } });
+  const icon = ensureIcon(foreground.path);
+  const msg = JSON.stringify({
+    type: 'fps',
+    data: { pid: foreground.pid, exe: foreground.exe, name: foreground.name, fps: best, measuring: !!presentmon, ts: now, icon },
+  });
   for (const c of clients) c.send(msg);
 }
 
@@ -258,6 +293,16 @@ function startDemo() {
 const server = createWsServer({
   port: PORT,
   log,
+  onHttp(req, res) {
+    const m = /^\/icon\/([A-Za-z0-9._-]+\.png)$/.exec(decodeURIComponent(req.url.split('?')[0]));
+    if (!m) return false;
+    fs.readFile(path.join(ICON_DIR, m[1]), (err, data) => {
+      if (err) { res.writeHead(404); res.end(); return; }
+      res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'max-age=86400', 'Access-Control-Allow-Origin': '*' });
+      res.end(data);
+    });
+    return true;
+  },
   onConnection(client) {
     clients.add(client);
     client.send(JSON.stringify({ type: 'state', data: state }));
