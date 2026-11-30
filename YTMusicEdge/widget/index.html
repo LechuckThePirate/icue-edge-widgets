@@ -6,7 +6,7 @@
   <title>'YTMusicEdge'</title>
   <link rel="icon" type="image/svg+xml" href="resources/icon.svg" />
 
-  <meta name="x-icue-property" content="startTab" data-label="tr('Start tab')" data-type="combobox" data-values="[{'key':'home','value':tr('Home')},{'key':'search','value':tr('Search')},{'key':'library','value':tr('Library')},{'key':'queue','value':tr('Queue')}]" data-default="'home'" />
+  <meta name="x-icue-property" content="startTab" data-label="tr('Start tab')" data-type="combobox" data-values="[{'key':'home','value':tr('Home')},{'key':'search','value':tr('Search')},{'key':'library','value':tr('Library')},{'key':'queue','value':tr('Queue')},{'key':'lyrics','value':tr('Lyrics')}]" data-default="'home'" />
   <meta name="x-icue-property" content="fullHideDelay" data-label="tr('Hide full view controls after')" data-type="slider" data-default="3" data-min="1" data-max="10" data-step="1" data-unit-label="'s'" />
   <meta name="x-icue-property" content="artBackground" data-label="tr('Blurred cover as background')" data-type="switch" data-default="true" />
 
@@ -43,6 +43,7 @@
             <div class="now-text">
               <div class="now-title" id="title">YTMusicEdge</div>
               <div class="now-artist" id="artist"></div>
+              <button class="pill launch-btn" id="btnLaunchNow" type="button"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><span></span></button>
             </div>
             <div class="now-rate">
               <button class="icon-btn" id="btnDislike" data-ctl="dislike" type="button" aria-label="No me gusta" data-en-aria="Dislike">
@@ -118,6 +119,10 @@
             <svg viewBox="0 0 24 24"><path d="M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18A3 3 0 1 0 19 17V8h3V6h-5z"/></svg>
             <span data-en="Queue">Cola</span>
           </button>
+          <button class="tab" type="button" data-tab="lyrics">
+            <svg viewBox="0 0 24 24"><path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zM6 6h12v2H6zm0 3.5h12v2H6zM6 13h8v2H6z"/></svg>
+            <span data-en="Lyrics">Letra</span>
+          </button>
           <button class="tab tab-close" id="btnCloseBrowse" type="button" aria-label="Volver al reproductor" data-en-aria="Back to the player">
             <svg viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
           </button>
@@ -131,12 +136,14 @@
     <div class="full" id="full" hidden>
       <div class="full-bg" id="fullBg" aria-hidden="true"></div>
       <img class="full-art" id="fullArt" alt="" referrerpolicy="no-referrer" hidden />
+      <div class="full-lyrics" id="fullLyrics" hidden></div>
       <div class="art-empty" id="fullEmpty"><svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></div>
       <div class="full-ui" id="fullUi">
         <div class="full-bottom">
           <div class="full-meta">
             <div class="full-title" id="fullTitle"></div>
             <div class="full-artist" id="fullArtist"></div>
+            <button class="pill launch-btn" id="fullLaunch" type="button"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><span></span></button>
           </div>
           <div class="full-progress">
             <span class="time" id="fullCur">0:00</span>
@@ -158,6 +165,7 @@
               <button class="icon-btn toggle" data-ctl="repeat" type="button" aria-label="Repetir" data-en-aria="Repeat"><svg class="i-rep" viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg><svg class="i-rep1" viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4zm-4-2V9h-1l-2 1v1h1.5v4H13z"/></svg></button>
             </div>
             <div class="full-side end">
+              <button class="icon-btn toggle" id="fullLyricsBtn" type="button" aria-label="Letra" data-en-aria="Lyrics"><svg viewBox="0 0 24 24"><path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zM6 6h12v2H6zm0 3.5h12v2H6zM6 13h8v2H6z"/></svg></button>
               <button class="icon-btn" id="fullExit" type="button" aria-label="Salir de la vista completa" data-en-aria="Exit full view"><svg viewBox="0 0 24 24"><path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z"/></svg></button>
             </div>
           </div>

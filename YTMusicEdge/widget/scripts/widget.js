@@ -121,6 +121,8 @@ function updateLayout() {
   var mode = ratio >= 1.8 ? (h < 420 ? 'strip' : 'split') : 'stack';
   ['strip', 'split', 'stack'].forEach(function (m) { root.classList.toggle('mode-' + m, m === mode); });
   root.classList.toggle('narrow', w < 560);
+  // five tabs with labels do not fit in M: only the active tab keeps its label
+  root.classList.toggle('compact-tabs', (mode === 'split' ? w - h * 0.62 : w) < 1000);
   if (mode !== 'strip') root.classList.remove('browse-open');
   updateKeyboardClass();
 }
@@ -211,7 +213,7 @@ function connect() {
     if (!msg) return;
     if (msg.type === 'lang') setWindowsLanguage(msg.lang);
     else if (msg.type === 'status') onStatus(!!msg.player);
-    else if (msg.type === 'state') { ps = msg.data || null; psAt = Date.now(); renderNow(); markPlaying(); }
+    else if (msg.type === 'state') { ps = msg.data || null; psAt = Date.now(); renderNow(); markPlaying(); ensureLyrics(); }
     else if (msg.type === 'queue') onQueue(msg.data);
     else if (msg.type === 'reply') onReply(msg);
   };
@@ -306,16 +308,46 @@ function renderStatus() {
     msg.hidden = false;
   } else if (!hasPlayer) {
     msg.innerHTML = '';
-    msg.appendChild(document.createTextNode(L('Abre YouTube Music en Chrome', 'Open YouTube Music in Chrome')));
-    msg.appendChild(h('small', '', L('Con la extensión YTMusicEdge instalada', 'With the YTMusicEdge extension installed')));
+    msg.appendChild(document.createTextNode(L('YouTube Music no está abierto', 'YouTube Music is not open')));
+    msg.appendChild(h('small', '', L('Necesita la extensión YTMusicEdge en Chrome', 'It needs the YTMusicEdge extension in Chrome')));
+    var lb = button('pill launch-btn', '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>');
+    lb.appendChild(h('span', '', launchLabel()));
+    lb.disabled = launching;
+    lb.addEventListener('click', launchYTM);
+    msg.appendChild(lb);
     msg.hidden = false;
   } else {
     msg.hidden = true;
   }
   root.classList.toggle('no-player', !connected || !hasPlayer);
+  root.classList.toggle('can-launch', connected && !hasPlayer);
+  if (hasPlayer) launching = false;
+  [$('btnLaunchNow'), $('fullLaunch')].forEach(function (b) {
+    b.disabled = launching;
+    b.querySelector('span').textContent = launchLabel();
+  });
   renderNow();
   if (connected && hasPlayer) ensureLoaded(topPage(activeTab));
 }
+
+// ---------------------------------------------------------------- open YouTube Music
+// With no player connected, a button asks the bridge to open YouTube Music: the app
+// installed from Chrome if there is one, otherwise music.youtube.com in Chrome.
+var launching = false;
+var launchTimer = null;
+function launchLabel() { return launching ? L('Abriendo YouTube Music…', 'Opening YouTube Music…') : L('Abrir YouTube Music', 'Open YouTube Music'); }
+function launchYTM(ev) {
+  if (ev) ev.stopPropagation();
+  if (launching || !connected) return;
+  launching = true;
+  renderStatus();
+  request('launch').catch(function (err) { launching = false; renderStatus(); toast(err.message || String(err)); });
+  // the extension usually connects within a few seconds; give up waiting after 30 s
+  clearTimeout(launchTimer);
+  launchTimer = setTimeout(function () { if (launching) { launching = false; renderStatus(); } }, 30000);
+}
+$('btnLaunchNow').addEventListener('click', launchYTM);
+$('fullLaunch').addEventListener('click', launchYTM);
 
 var lastArt = '';
 function renderNow() {
@@ -381,6 +413,7 @@ function renderProgress() {
   var pct = (dur ? Math.min(100, (pos / dur) * 100) : 0) + '%';
   $('bar').style.setProperty('--v', pct);
   $('miniBar').style.setProperty('--v', pct);
+  updateLyrics(pos);
   if (!$('full').hidden) {
     $('fullCur').textContent = fmtTime(pos);
     $('fullDur').textContent = fmtTime(dur);
@@ -486,6 +519,167 @@ document.querySelector('.now-art').addEventListener('click', function () {
   if (root.classList.contains('mode-stack')) setMini(!root.classList.contains('mini'));
 });
 
+// ---------------------------------------------------------------- lyrics
+// Lyrics of the song that is playing, from YouTube Music. Synced lyrics highlight the
+// current line and keep it in view (unless the user scrolled them a moment ago); a tap
+// on a line jumps there. Shown in the Lyrics tab and, optionally, in the full view.
+var FULL_LYRICS_KEY = 'ytmusicedge:fullLyrics';
+var LYRICS_LEAD_MS = 250;         // highlight a line slightly before it is sung
+var lyrics = { videoId: '', status: 'idle', data: null, error: '' };
+var lyricsCache = {};
+var lyricBoxes = [];              // rendered containers: { box, lines, idx, scroller }
+var lyricsTouchedAt = 0;
+
+function lyricsWanted() {
+  return (activeTab === 'lyrics' && !panes.lyrics.hidden) || (!$('full').hidden && $('full').classList.contains('lyr-on'));
+}
+
+function ensureLyrics(force) {
+  var vid = ps && ps.track ? ps.track.videoId : '';
+  if (!vid) {
+    if (lyrics.videoId) { lyrics = { videoId: '', status: 'idle', data: null, error: '' }; renderLyricsAll(); }
+    return;
+  }
+  if (!lyricsWanted() && !force) return;
+  if (lyrics.videoId === vid && lyrics.status !== 'error' && lyrics.status !== 'idle') return;
+  if (lyricsCache[vid]) {
+    lyrics = { videoId: vid, status: lyricsCache[vid].status === 'ok' ? 'ok' : 'none', data: lyricsCache[vid], error: '' };
+    renderLyricsAll();
+    return;
+  }
+  if (!connected || !hasPlayer) return;
+  lyrics = { videoId: vid, status: 'loading', data: null, error: '' };
+  renderLyricsAll();
+  request('lyrics', { videoId: vid }).then(function (d) {
+    lyricsCache[vid] = d || { status: 'none' };
+    if (lyrics.videoId !== vid) return;
+    lyrics = { videoId: vid, status: d && d.status === 'ok' ? 'ok' : 'none', data: d, error: '' };
+    renderLyricsAll();
+  }, function (err) {
+    if (lyrics.videoId !== vid) return;
+    lyrics = { videoId: vid, status: 'error', data: null, error: err.message || String(err) };
+    renderLyricsAll();
+  });
+}
+
+function renderLyricsAll() {
+  if (activeTab === 'lyrics' && !panes.lyrics.hidden) renderPane('lyrics');
+  if (!$('full').hidden && $('full').classList.contains('lyr-on')) fillLyrics($('fullLyrics'), $('fullLyrics'));
+}
+
+function renderLyricsPane(pane) {
+  var t = ps && ps.track;
+  var head = pageHead('lyrics', t ? t.title : L('Letra', 'Lyrics'));
+  if (t && t.artist) head.querySelector('.page-title').appendChild(h('span', 'lyr-artist', ' • ' + t.artist));
+  pane.appendChild(head);
+  var sc = h('div', 'scroll lyr-scroll');
+  pane.appendChild(sc);
+  fillLyrics(sc, sc);
+  ensureLyrics();
+}
+
+// Fills a container with the current lyrics and registers it for highlighting.
+function fillLyrics(box, scroller) {
+  lyricBoxes = lyricBoxes.filter(function (b) { return b.box !== box && b.box.isConnected; });
+  box.innerHTML = '';
+  if (!connected || !hasPlayer) return;
+  var t = ps && ps.track;
+  if (!t) { box.appendChild(h('div', 'state-box', L('No suena nada', 'Nothing is playing'))); return; }
+  if (lyrics.status === 'loading' || lyrics.status === 'idle') { box.appendChild(h('div', 'spinner')); return; }
+  if (lyrics.status === 'error') {
+    var eb = h('div', 'state-box', lyrics.error);
+    var retry = button('pill ghost');
+    retry.textContent = L('Reintentar', 'Try again');
+    retry.addEventListener('click', function (ev) { ev.stopPropagation(); lyrics.status = 'idle'; ensureLyrics(true); });
+    eb.appendChild(h('br'));
+    eb.appendChild(retry);
+    box.appendChild(eb);
+    return;
+  }
+  if (lyrics.status !== 'ok' || !lyrics.data) {
+    box.appendChild(h('div', 'state-box', L('Esta canción no tiene letra en YouTube Music', 'This song has no lyrics on YouTube Music')));
+    return;
+  }
+  var d = lyrics.data;
+  var wrap = h('div', 'lyr-lines' + (d.synced ? ' synced' : ''));
+  var lines = [];
+  if (d.synced) {
+    (d.lines || []).forEach(function (l) {
+      var el = h('div', 'lyr-line timed' + (l.text ? '' : ' gap'), l.text || ' ');
+      el.dataset.t = String(l.t);
+      lines.push(el);
+      wrap.appendChild(el);
+    });
+  } else {
+    String(d.text || '').split('\n').forEach(function (line) { wrap.appendChild(h('div', 'lyr-line' + (line.trim() ? '' : ' gap'), line || ' ')); });
+  }
+  box.appendChild(wrap);
+  if (d.source) box.appendChild(h('div', 'lyr-source', d.source));
+  if (!d.synced) box.appendChild(h('div', 'lyr-source', L('Letra sin sincronizar', 'Lyrics are not synced')));
+  if (d.synced) {
+    lyricBoxes.push({ box: box, lines: lines, idx: -2, scroller: scroller });
+    updateLyrics(curPosition(), true);
+  }
+}
+
+function lyricIndex(lines, ms) {
+  var lo = 0, hi = lines.length - 1, ans = -1;
+  while (lo <= hi) {
+    var mid = (lo + hi) >> 1;
+    if (Number(lines[mid].dataset.t) <= ms) { ans = mid; lo = mid + 1; } else hi = mid - 1;
+  }
+  return ans;
+}
+
+function updateLyrics(pos, jump) {
+  if (!lyricBoxes.length) return;
+  var ms = pos * 1000 + LYRICS_LEAD_MS;
+  lyricBoxes.forEach(function (b) {
+    if (!b.box.isConnected || !b.lines.length) return;
+    var idx = lyricIndex(b.lines, ms);
+    if (idx === b.idx && !jump) return;
+    b.lines.forEach(function (el, i) {
+      el.classList.toggle('cur', i === idx);
+      el.classList.toggle('past', i < idx);
+    });
+    b.idx = idx;
+    if (Date.now() - lyricsTouchedAt < 4000) return;
+    var target = b.lines[Math.max(0, idx)];
+    var sc = b.scroller;
+    var top = target.offsetTop - sc.clientHeight * 0.38 + target.offsetHeight / 2;
+    if (jump || !sc.scrollTo) sc.scrollTop = top;
+    else sc.scrollTo({ top: top, behavior: 'smooth' });
+  });
+}
+
+// Manual scrolling pauses the auto-scroll for a few seconds; a tap on a line seeks.
+document.addEventListener('pointerdown', function (ev) { if (ev.target.closest('.lyr-scroll, .full-lyrics')) lyricsTouchedAt = Date.now(); }, true);
+document.addEventListener('wheel', function (ev) { if (ev.target.closest && ev.target.closest('.lyr-scroll, .full-lyrics')) lyricsTouchedAt = Date.now(); }, { passive: true, capture: true });
+document.addEventListener('click', function (ev) {
+  var line = ev.target.closest && ev.target.closest('.lyr-line.timed');
+  if (!line || !ps || !ps.duration) return;
+  var pos = Math.max(0, Number(line.dataset.t) / 1000);
+  send('seek', { position: pos });
+  ps.position = pos;
+  psAt = Date.now();
+  lyricsTouchedAt = 0;
+  updateLyrics(pos, false);
+  pokeFull();
+});
+
+function setFullLyrics(on) {
+  $('full').classList.toggle('lyr-on', on);
+  $('fullLyrics').hidden = !on;
+  $('fullLyricsBtn').classList.toggle('on', on);
+  try { localStorage.setItem(FULL_LYRICS_KEY, on ? '1' : '0'); } catch (e) { /* no storage */ }
+  if (on) { fillLyrics($('fullLyrics'), $('fullLyrics')); ensureLyrics(); }
+}
+$('fullLyricsBtn').addEventListener('click', function (ev) {
+  ev.stopPropagation();
+  setFullLyrics(!$('full').classList.contains('lyr-on'));
+  pokeFull();
+});
+
 // ---------------------------------------------------------------- full view
 // The cover fills the widget. A tap or mouse movement shows the basic controls, which
 // fade out again after the "fullHideDelay" setting (seconds). They stay while paused.
@@ -526,10 +720,11 @@ $('full').addEventListener('pointermove', function (ev) {
 });
 // A tap on the picture (not on a control) toggles the controls, like a video player.
 $('full').addEventListener('click', function (ev) {
-  if (ev.target.closest('button, .bar')) return;
+  if (ev.target.closest('button, .bar, .lyr-line.timed')) return;
   if (fullDownWasOn) { clearTimeout(fullTimer); $('full').classList.remove('ui-on'); }
 });
 try { if (localStorage.getItem(FULL_KEY) === '1') setFull(true); } catch (e) { /* no storage */ }
+try { if (localStorage.getItem(FULL_LYRICS_KEY) === '1') setFullLyrics(true); } catch (e) { /* no storage */ }
 
 $('btnBrowse').addEventListener('click', function () {
   root.classList.add('browse-open');
@@ -542,7 +737,7 @@ $('btnCloseBrowse').addEventListener('click', function () {
 });
 
 // ---------------------------------------------------------------- tabs and pages
-var TAB_NAMES = ['home', 'search', 'library', 'queue'];
+var TAB_NAMES = ['home', 'search', 'library', 'queue', 'lyrics'];
 var LIBRARY = [
   { browseId: 'FEmusic_liked_playlists', es: 'Playlists', en: 'Playlists' },
   { browseId: 'VLLM', es: 'Me gusta', en: 'Liked' },
@@ -554,6 +749,7 @@ var tabs = {
   search: { stack: [{ type: 'searchRoot', query: '', params: undefined, editing: true, suggestions: [] }] },
   library: { stack: [{ type: 'library', sub: 0, root: true }] },
   queue: { stack: [{ type: 'queue' }] },
+  lyrics: { stack: [{ type: 'lyrics' }] },
 };
 var panes = {};
 var activeTab = 'home';
@@ -693,6 +889,7 @@ function renderPane(t, scrollToCurrent) {
   pane.innerHTML = '';
   if (page.type === 'searchRoot') renderSearchRoot(pane, page);
   else if (page.type === 'queue') renderQueue(pane, scrollToCurrent);
+  else if (page.type === 'lyrics') renderLyricsPane(pane);
   else renderPage(pane, t, page);
   updateKeyboardClass();
   ensureLoaded(page);
@@ -1264,8 +1461,8 @@ document.addEventListener('pointerdown', function (ev) {
   if (ev.pointerType === 'mouse' && ev.button !== 0) return;
   var wasGliding = !!glide;
   stopGlide();
-  if (ev.target.closest('.bar, .slider, .kb, .full')) return;
-  var sc = ev.target.closest('.scroll, .cards, .chips, .sheet-actions');
+  if (ev.target.closest('.bar, .slider, .kb')) return;
+  var sc = ev.target.closest('.scroll, .cards, .chips, .sheet-actions, .lyr-scroll');
   if (!sc) return;
   drag = {
     id: ev.pointerId, sc: sc, x: ev.clientX, y: ev.clientY, l: sc.scrollLeft, t: sc.scrollTop,

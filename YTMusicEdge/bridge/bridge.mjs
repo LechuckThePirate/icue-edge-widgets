@@ -7,6 +7,7 @@ import os from 'node:os';
 import { createWsServer } from './ws-server.mjs';
 import { sendWindowsLanguage } from './windows-lang.mjs';
 import { createDemo } from './demo.mjs';
+import { launchYouTubeMusic } from './launch.mjs';
 
 const PORT = Number(process.env.YTMUSIC_EDGE_PORT) || 47826;
 const DEMO = process.argv.some((a) => a === '--demo' || a.startsWith('--demo='));
@@ -79,6 +80,11 @@ let demo = null;
 
 function fromWidget(client, msg) {
   if (typeof msg.cmd !== 'string') return;
+  // Opening YouTube Music is the bridge's own job: there is no player to ask yet.
+  if (msg.cmd === 'launch') {
+    launchYouTubeMusic(log).then((how) => reply(client, msg.id, { how }), (e) => reply(client, msg.id, null, String(e.message || e)));
+    return;
+  }
   if (DEMO) {
     Promise.resolve()
       .then(() => demo.command(msg))

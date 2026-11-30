@@ -17,7 +17,8 @@
       "Accent color": "Accent color",
       "Background color": "Background color",
       "Background transparency": "Background transparency",
-      "Hide full view controls after": "Hide full view controls after"
+      "Hide full view controls after": "Hide full view controls after",
+      "Lyrics": "Lyrics"
     }
   },
   "es": {
@@ -38,7 +39,8 @@
       "Accent color": "Color de acento",
       "Background color": "Color de fondo",
       "Background transparency": "Transparencia del fondo",
-      "Hide full view controls after": "Ocultar los controles de la vista completa tras"
+      "Hide full view controls after": "Ocultar los controles de la vista completa tras",
+      "Lyrics": "Letra"
     }
   }
 }

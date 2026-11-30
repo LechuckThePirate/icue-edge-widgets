@@ -662,7 +662,10 @@ img { -webkit-user-drag: none; }
   transition: opacity 0.35s ease;
   background: linear-gradient(to top, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.55) 28%, rgba(0, 0, 0, 0) 55%);
 }
-.full.ui-on .full-ui { opacity: 1; pointer-events: auto; }
+.full.ui-on .full-ui { opacity: 1; }
+/* only the control strip takes touches, so the cover and the lyrics stay scrollable */
+.full-bottom { pointer-events: none; }
+.full.ui-on .full-bottom { pointer-events: auto; }
 .full-bottom {
   position: absolute;
   left: 0;
@@ -685,3 +688,49 @@ img { -webkit-user-drag: none; }
 .no-track .full-controls .full-center, .no-track .full-progress { opacity: 0.35; pointer-events: none; }
 .full-progress { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: calc(var(--u) * 2); }
 .full-progress .time { color: rgba(255, 255, 255, 0.8); }
+
+/* ------------------------------------------------------------ lyrics */
+.lyr-artist { font-weight: 400; color: var(--muted); font-size: var(--f-small); }
+.lyr-scroll { padding-top: calc(var(--u) * 2); padding-bottom: 45%; }
+.lyr-lines { display: flex; flex-direction: column; gap: calc(var(--u) * 1.6); }
+.lyr-line {
+  font-size: calc(var(--u) * 4.6);
+  font-weight: 700;
+  line-height: 1.25;
+  color: rgba(255, 255, 255, 0.9);
+}
+.lyr-line.gap { min-height: calc(var(--u) * 2); }
+.lyr-lines.synced .lyr-line { color: rgba(255, 255, 255, 0.4); cursor: pointer; transition: color 0.25s ease, transform 0.25s ease; transform-origin: left center; }
+.lyr-lines.synced .lyr-line.past { color: rgba(255, 255, 255, 0.62); }
+.lyr-lines.synced .lyr-line.cur { color: var(--text-color); transform: scale(1.04); }
+.lyr-source { margin-top: calc(var(--u) * 4); font-size: var(--f-small); color: var(--muted); }
+
+/* full view: lyrics over the blurred cover, centred */
+.full-lyrics {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  touch-action: none;
+  scrollbar-width: none;
+  padding: 18% 8% 55%;
+  text-align: center;
+}
+.full-lyrics::-webkit-scrollbar { display: none; }
+.full-lyrics .lyr-line { font-size: calc(var(--u) * 6.4); transform-origin: center; }
+.full-lyrics .state-box { margin-top: 20%; font-size: var(--f-body); color: rgba(255, 255, 255, 0.8); }
+.full.lyr-on .full-art { opacity: 0.12; }
+.full.lyr-on .full-bg { filter: blur(calc(var(--u) * 7)) saturate(1.4) brightness(0.4); }
+.full.lyr-on .art-empty { display: none; }
+.full-ui { z-index: 1; }
+.full.lyr-on .full-ui { background: linear-gradient(to top, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.6) 30%, rgba(0, 0, 0, 0) 55%); }
+.tab span { min-width: 0; }
+.compact-tabs .tab:not(.active) span { display: none; }
+.compact-tabs .tab.active { flex: 2.2; }
+
+/* ------------------------------------------------------------ open YouTube Music */
+.launch-btn { margin-top: calc(var(--u) * 2); }
+.launch-btn:disabled { opacity: 0.6; }
+.browser-msg .launch-btn { margin-top: calc(var(--u) * 3); }
+#btnLaunchNow, #fullLaunch { display: none; }
+.can-launch.mode-strip #btnLaunchNow, .can-launch #fullLaunch { display: inline-flex; }

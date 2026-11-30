@@ -476,6 +476,68 @@
     app.dispatchEvent(new CustomEvent('yt-navigate', { detail: { endpoint: ep }, bubbles: true, composed: true }));
   }
 
+  // ------------------------------------------------------------ lyrics
+  // The web client only gets plain lyrics. The same request made as YouTube Music's
+  // Android app also returns synced lyrics (a start time per line), so that is tried
+  // first, with the plain lyrics as the fallback.
+  const ANDROID_MUSIC = { name: 'ANDROID_MUSIC', id: '21', version: '7.27.52' };
+  const lyricsCache = new Map();   // videoId -> result
+
+  function findKey(o, key, depth = 0) {
+    if (!o || typeof o !== 'object' || depth > 40) return null;
+    for (const k of Object.keys(o)) {
+      if (k === key) return o[k];
+      const r = findKey(o[k], key, depth + 1);
+      if (r) return r;
+    }
+    return null;
+  }
+
+  async function timedLyrics(browseId) {
+    const ctx = JSON.parse(JSON.stringify(window.ytcfg.get('INNERTUBE_CONTEXT')));
+    Object.assign(ctx.client, { clientName: ANDROID_MUSIC.name, clientVersion: ANDROID_MUSIC.version, osName: 'Android', osVersion: '14', androidSdkVersion: 34 });
+    delete ctx.client.browserName;
+    delete ctx.client.browserVersion;
+    const res = await fetch('/youtubei/v1/browse?prettyPrint=false', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json', 'X-Youtube-Client-Name': ANDROID_MUSIC.id, 'X-Youtube-Client-Version': ANDROID_MUSIC.version },
+      body: JSON.stringify({ context: ctx, browseId }),
+    });
+    if (!res.ok) return null;
+    const json = await res.json();
+    const model = findKey(json, 'timedLyricsModel');
+    const data = model && model.lyricsData;
+    const raw = data && data.timedLyricsData;
+    if (!Array.isArray(raw) || !raw.length) return null;
+    const lines = raw.map((l) => ({
+      t: Number(l.cueRange && l.cueRange.startTimeMilliseconds) || 0,
+      text: String(l.lyricLine || ''),
+    })).sort((a, b) => a.t - b.t);
+    return { lines, source: String(data.sourceMessage || '').trim() };
+  }
+
+  async function getLyrics(videoId) {
+    const next = await api('next', { videoId, isAudioOnly: true });
+    const tabs = findKey(next, 'tabs') || [];
+    let browseId = '';
+    for (const t of tabs) {
+      const r = t.tabRenderer || {};
+      const be = r.endpoint && r.endpoint.browseEndpoint;
+      if (be && /^MPLY/.test(be.browseId || '')) { browseId = r.unselectable ? '' : be.browseId; break; }
+    }
+    if (!browseId) return { status: 'none', videoId };
+    try {
+      const timed = await timedLyrics(browseId);
+      if (timed) return { status: 'ok', videoId, synced: true, lines: timed.lines, source: timed.source };
+    } catch { /* fall back to plain lyrics */ }
+    const plain = await api('browse', { browseId });
+    const shelf = findKey(plain, 'musicDescriptionShelfRenderer');
+    const body = shelf && text(shelf.description);
+    if (!body) return { status: 'none', videoId };
+    return { status: 'ok', videoId, synced: false, text: body, source: text(shelf.footer) };
+  }
+
   const commands = {
     playPause() {
       if (clickBar('#play-pause-button')) return;
@@ -556,6 +618,15 @@
       const page = parsePage(await api('search', defined({ query: q, params })));
       page.title = q;
       return page;
+    },
+    async lyrics({ videoId }) {
+      const id = String(videoId || '');
+      if (!/^[\w-]{6,20}$/.test(id)) throw new Error('videoId missing');
+      if (lyricsCache.has(id)) return lyricsCache.get(id);
+      const result = await getLyrics(id);
+      lyricsCache.set(id, result);
+      if (lyricsCache.size > 30) lyricsCache.delete(lyricsCache.keys().next().value);
+      return result;
     },
     async suggest({ query }) {
       const q = String(query || '').trim();

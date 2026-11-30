@@ -200,6 +200,29 @@ export function createDemo({ en, onState, onQueue }) {
     return page;
   }
 
+  // Invented lyrics: live versions have none, the rest are synced lines spread over the song.
+  const VERSES = [
+    ['Luces en el puerto, sombras en el mar', 'Harbor lights are burning, shadows on the sea'],
+    ['Cuento las farolas para no pensar', 'Counting every street lamp so I will not think'],
+    ['La radio susurra lo que no dirás', 'The radio is whispering what you will not say'],
+    ['Y el motor responde: un poco más', 'And the engine answers: just a little more'],
+    ['Sube el volumen, baja la ventana', 'Turn the volume up and roll the window down'],
+    ['Que la noche es corta y larga la mañana', 'The night is short, the morning will be long'],
+    ['Si me pierdo, sigue la canción', 'If I get lost, just follow the song'],
+    ['Estribillo en bucle, mismo corazón', 'Chorus on a loop, the same old heart'],
+  ];
+  function lyrics({ videoId }) {
+    const s = songs.find((x) => x.id === videoId);
+    if (!s || / \(Live\)$/.test(s.title)) return { status: 'none', videoId };
+    const n = Math.max(6, Math.floor((s.dur - 12) / 4.5));
+    const lines = [{ t: 0, text: '♪' }];
+    for (let i = 0; i < n; i++) {
+      const v = VERSES[(i + s.title.length) % VERSES.length];
+      lines.push({ t: Math.round((8 + i * 4.5) * 1000), text: (i % 9 === 8) ? '' : (en ? v[1] : v[0]) });
+    }
+    return { status: 'ok', videoId, synced: true, lines, source: L('Letra de prueba', 'Sample lyrics') };
+  }
+
   function suggest({ query }) {
     const q = norm(String(query || '').trim());
     if (!q) return [];
@@ -316,6 +339,7 @@ export function createDemo({ en, onState, onQueue }) {
     more,
     search,
     suggest,
+    lyrics,
   };
 
   return {
