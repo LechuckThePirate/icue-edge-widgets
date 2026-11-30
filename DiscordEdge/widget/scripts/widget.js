@@ -181,6 +181,27 @@ function send(cmd, extra) {
   ws.send(JSON.stringify(msg));
 }
 
+// ---------------------------------------------------------------- open Discord
+// With Discord not running, a button asks the bridge to open it (it stays disabled
+// for a while so a slow start doesn't look like a dead button).
+var launching = false;
+var launchTimer = null;
+function launchLabel() { return launching ? L('Abriendo Discord…', 'Opening Discord…') : L('Abrir Discord', 'Open Discord'); }
+function launchDiscordNow() {
+  if (launching || !connected) return;
+  launching = true;
+  render();
+  send('launch');
+  clearTimeout(launchTimer);
+  launchTimer = setTimeout(function () { if (launching) { launching = false; render(); } }, 30000);
+}
+// Delegated on document (not bound to the button itself): the button only exists
+// while Discord is off, so it is re-created on every render() call.
+document.addEventListener('click', function (ev) {
+  var t = ev.target;
+  while (t) { if (t.classList && t.classList.contains('launch-btn')) { launchDiscordNow(); return; } t = t.parentElement; }
+});
+
 // ---------------------------------------------------------------- rendering
 function setMessage(html) {
   if (html) { el.message.innerHTML = html; el.message.hidden = false; }
@@ -212,6 +233,7 @@ function render() {
   el.btnDeaf.classList.toggle('is-off', ready && voice.deaf);
 
   // central message
+  if (!state || state.status !== 'discord-off') launching = false;
   if (!connected) {
     setMessage(L('No encuentro el puente DiscordEdge', 'DiscordEdge bridge not found') + '<small>' + L('Arráncalo en el PC', 'Start it on the PC') + ' (start-hidden.vbs)</small>');
   } else if (!state || state.status === 'starting') {
@@ -219,7 +241,9 @@ function render() {
   } else if (state.status === 'no-config') {
     setMessage(L('Falta configurar la app de Discord', 'The Discord app is not set up') + '<small>' + L('Edita', 'Edit') + ' bridge\\config.json</small>');
   } else if (state.status === 'discord-off') {
-    setMessage(L('Discord no está abierto', 'Discord is not open') + '<small>' + L('Se conectará solo cuando lo abras', 'It will connect when you open it') + '</small>');
+    setMessage(L('Discord no está abierto', 'Discord is not open') + '<small>' + L('Se conectará solo cuando lo abras', 'It will connect when you open it') + '</small>' +
+      '<button class="pill launch-btn" type="button"' + (launching ? ' disabled' : '') + '>' +
+      '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><span>' + launchLabel() + '</span></button>');
   } else if (state.status === 'authorizing') {
     setMessage(L('Acepta la autorización en Discord', 'Accept the authorization in Discord') + '<small>' + L('Aparece una ventana en la app de Discord', 'A window shows up in the Discord app') + '</small>');
   } else if (state.status === 'error') {

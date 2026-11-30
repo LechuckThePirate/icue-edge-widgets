@@ -262,6 +262,22 @@ svg { fill: currentColor; display: block; }
 }
 .message small { font-size: var(--font-small); opacity: 0.6; }
 
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--u) * 1.4);
+  padding: calc(var(--u) * 1.8) calc(var(--u) * 4) calc(var(--u) * 1.8) calc(var(--u) * 3);
+  border-radius: 999px;
+  background: var(--accent-color);
+  color: #fff;
+  font-size: var(--font-small);
+  font-weight: 700;
+}
+.pill svg { width: calc(var(--u) * 4.6); height: calc(var(--u) * 4.6); }
+.pill:active { filter: brightness(1.15); }
+.pill:disabled { opacity: 0.6; cursor: default; }
+.launch-btn { margin-top: calc(var(--u) * 1); }
+
 /* ------------------------------------------------------------ notifications */
 .notifications-panel {
   min-width: 0;

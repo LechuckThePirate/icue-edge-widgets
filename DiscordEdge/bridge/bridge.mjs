@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { DiscordIpc } from './discord-ipc.mjs';
 import { createWsServer } from './ws-server.mjs';
 import { sendWindowsLanguage } from './windows-lang.mjs';
+import { launchDiscord } from './launch.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(process.env.APPDATA || path.join(os.homedir(), '.config'), 'DiscordEdge');
@@ -343,6 +344,11 @@ async function handleCommand(msg, client) {
   if (msg.cmd === 'dismissNotification') {
     state.notifications = state.notifications.filter((n) => n.id !== msg.id);
     return broadcast();
+  }
+  // Opening Discord is the bridge's own job: there is no RPC connection to ask yet.
+  if (msg.cmd === 'launch') {
+    try { await launchDiscord(log); } catch (e) { log('No se pudo abrir Discord:', e.message); }
+    return;
   }
   if (DEMO) return demoCommand(msg, reply);
   if (!ipc || state.status !== 'ready') return;
