@@ -162,6 +162,8 @@ function imgEl(src, cls) {
   i.alt = '';
   i.loading = 'lazy';
   i.referrerPolicy = 'no-referrer';
+  // A picture that cannot load leaves the placeholder background instead of a broken icon.
+  i.onerror = function () { i.style.visibility = 'hidden'; };
   var u = safeUrl(src);
   if (u) i.src = u;
   return i;
@@ -320,12 +322,16 @@ function renderNow() {
   var t = ps && ps.track;
   root.classList.toggle('no-track', !t);
   root.classList.toggle('is-playing', !!(ps && ps.playing));
-  $('btnPlay').setAttribute('aria-label', ps && ps.playing ? L('Pausa', 'Pause') : L('Reproducir', 'Play'));
+  eachCtl('playPause', function (b) { b.setAttribute('aria-label', ps && ps.playing ? L('Pausa', 'Pause') : L('Reproducir', 'Play')); });
 
   if (t) {
     $('title').textContent = t.title || '';
     $('artist').textContent = [t.artist, t.album].filter(Boolean).join(' • ');
+    $('fullTitle').textContent = t.title || '';
+    $('fullArtist').textContent = [t.artist, t.album].filter(Boolean).join(' • ');
   } else {
+    $('fullTitle').textContent = hasPlayer ? L('Nada sonando', 'Nothing playing') : 'YTMusicEdge';
+    $('fullArtist').textContent = '';
     $('title').textContent = hasPlayer ? L('Nada sonando', 'Nothing playing') : 'YTMusicEdge';
     $('artist').textContent = !connected ? L('Puente no encontrado', 'Bridge not found')
       : !hasPlayer ? L('Abre YouTube Music en Chrome', 'Open YouTube Music in Chrome')
@@ -339,17 +345,24 @@ function renderNow() {
     if (art) { img.src = art; img.hidden = false; $('artEmpty').hidden = true; }
     else { img.removeAttribute('src'); img.hidden = true; $('artEmpty').hidden = false; }
     var bg = $('artBg');
-    bg.style.backgroundImage = art ? 'url("' + art.replace(/"/g, '%22') + '")' : '';
+    var css = art ? 'url("' + art.replace(/"/g, '%22') + '")' : '';
+    bg.style.backgroundImage = css;
     bg.classList.toggle('has-art', !!art);
+    $('fullBg').style.backgroundImage = css;
+    var fimg = $('fullArt');
+    if (art) { fimg.src = art; fimg.hidden = false; $('fullEmpty').hidden = true; }
+    else { fimg.removeAttribute('src'); fimg.hidden = true; $('fullEmpty').hidden = false; }
   }
 
   var like = ps ? ps.like : 'INDIFFERENT';
-  $('btnLike').classList.toggle('on', like === 'LIKE');
-  $('btnDislike').classList.toggle('on', like === 'DISLIKE');
-  $('btnShuffle').classList.toggle('on', !!(ps && ps.shuffle));
   var rep = ps ? ps.repeat : 'NONE';
-  $('btnRepeat').classList.toggle('on', rep === 'ALL' || rep === 'ONE');
-  $('btnRepeat').classList.toggle('one', rep === 'ONE');
+  eachCtl('like', function (b) { b.classList.toggle('on', like === 'LIKE'); });
+  eachCtl('dislike', function (b) { b.classList.toggle('on', like === 'DISLIKE'); });
+  eachCtl('shuffle', function (b) { b.classList.toggle('on', !!(ps && ps.shuffle)); });
+  eachCtl('repeat', function (b) {
+    b.classList.toggle('on', rep === 'ALL' || rep === 'ONE');
+    b.classList.toggle('one', rep === 'ONE');
+  });
   $('btnVol').classList.toggle('muted', !!(ps && (ps.muted || ps.volume === 0)));
   if (dragVol === null) {
     var v = ps ? clampRange(ps.volume, 0, 100, 100) : 100;
@@ -368,6 +381,16 @@ function renderProgress() {
   var pct = (dur ? Math.min(100, (pos / dur) * 100) : 0) + '%';
   $('bar').style.setProperty('--v', pct);
   $('miniBar').style.setProperty('--v', pct);
+  if (!$('full').hidden) {
+    $('fullCur').textContent = fmtTime(pos);
+    $('fullDur').textContent = fmtTime(dur);
+    $('fullBar').style.setProperty('--v', pct);
+  }
+}
+
+// Player buttons exist twice (player and full view); data-ctl ties both to one action.
+function eachCtl(name, fn) {
+  Array.prototype.forEach.call(document.querySelectorAll('[data-ctl="' + name + '"]'), fn);
 }
 setInterval(renderProgress, 250);
 
@@ -399,17 +422,20 @@ function makeDraggable(el, onMove, onEnd) {
   el.addEventListener('pointercancel', end);
 }
 
-makeDraggable($('bar'), function (f) {
-  dragSeek = f * ((ps && ps.duration) || 0);
-  renderProgress();
-}, function (f) {
-  var dur = (ps && ps.duration) || 0;
-  dragSeek = null;
-  if (!dur) return;
-  send('seek', { position: f * dur });
-  ps.position = f * dur;
-  psAt = Date.now();
-  renderProgress();
+[$('bar'), $('fullBar')].forEach(function (el) {
+  makeDraggable(el, function (f) {
+    dragSeek = f * ((ps && ps.duration) || 0);
+    renderProgress();
+    pokeFull();
+  }, function (f) {
+    var dur = (ps && ps.duration) || 0;
+    dragSeek = null;
+    if (!dur) return;
+    send('seek', { position: f * dur });
+    ps.position = f * dur;
+    psAt = Date.now();
+    renderProgress();
+  });
 });
 
 var volSentAt = 0;
@@ -436,15 +462,17 @@ function sendVolume(v, force) {
   });
 });
 
-$('btnPlay').addEventListener('click', function () {
-  if (send('playPause') && ps) { ps.position = curPosition(); psAt = Date.now(); ps.playing = !ps.playing; renderNow(); }
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest && ev.target.closest('[data-ctl]');
+  if (!b) return;
+  var c = b.dataset.ctl;
+  if (c === 'playPause') {
+    if (send('playPause') && ps) { ps.position = curPosition(); psAt = Date.now(); ps.playing = !ps.playing; renderNow(); }
+  } else {
+    send(c);
+  }
+  pokeFull();
 });
-$('btnNext').addEventListener('click', function () { send('next'); });
-$('btnPrev').addEventListener('click', function () { send('prev'); });
-$('btnShuffle').addEventListener('click', function () { send('shuffle'); });
-$('btnRepeat').addEventListener('click', function () { send('repeat'); });
-$('btnLike').addEventListener('click', function () { send('like'); });
-$('btnDislike').addEventListener('click', function () { send('dislike'); });
 $('btnVol').addEventListener('click', function () { $('volPop').hidden = false; });
 $('volPop').addEventListener('click', function (ev) { if (ev.target === $('volPop')) $('volPop').hidden = true; });
 // Tapping the cover shrinks the player to one row (M and vertical slots) to leave more
@@ -457,6 +485,51 @@ try { root.classList.toggle('mini', localStorage.getItem(MINI_KEY) === '1'); } c
 document.querySelector('.now-art').addEventListener('click', function () {
   if (root.classList.contains('mode-stack')) setMini(!root.classList.contains('mini'));
 });
+
+// ---------------------------------------------------------------- full view
+// The cover fills the widget. A tap or mouse movement shows the basic controls, which
+// fade out again after the "fullHideDelay" setting (seconds). They stay while paused.
+var FULL_KEY = 'ytmusicedge:fullView';
+var fullTimer = null;
+var fullDownWasOn = false;
+
+function fullHideMs() { return clampRange(prop('fullHideDelay', 3), 1, 10, 3) * 1000; }
+
+function setFull(on) {
+  $('full').hidden = !on;
+  try { localStorage.setItem(FULL_KEY, on ? '1' : '0'); } catch (e) { /* no storage */ }
+  if (on) { renderProgress(); pokeFull(); }
+  else clearTimeout(fullTimer);
+}
+
+function pokeFull() {
+  if ($('full').hidden) return;
+  $('full').classList.add('ui-on');
+  clearTimeout(fullTimer);
+  fullTimer = setTimeout(hideFullUi, fullHideMs());
+}
+
+function hideFullUi() {
+  var paused = !ps || !ps.playing;
+  if (paused || dragSeek !== null) { fullTimer = setTimeout(hideFullUi, fullHideMs()); return; }
+  $('full').classList.remove('ui-on');
+}
+
+$('btnFull').addEventListener('click', function () { setFull(true); });
+$('fullExit').addEventListener('click', function (ev) { ev.stopPropagation(); setFull(false); });
+$('full').addEventListener('pointerdown', function (ev) {
+  fullDownWasOn = $('full').classList.contains('ui-on');
+  if (!fullDownWasOn) { pokeFull(); ev.preventDefault(); }
+});
+$('full').addEventListener('pointermove', function (ev) {
+  if (ev.pointerType === 'mouse' && (ev.movementX || ev.movementY)) pokeFull();
+});
+// A tap on the picture (not on a control) toggles the controls, like a video player.
+$('full').addEventListener('click', function (ev) {
+  if (ev.target.closest('button, .bar')) return;
+  if (fullDownWasOn) { clearTimeout(fullTimer); $('full').classList.remove('ui-on'); }
+});
+try { if (localStorage.getItem(FULL_KEY) === '1') setFull(true); } catch (e) { /* no storage */ }
 
 $('btnBrowse').addEventListener('click', function () {
   root.classList.add('browse-open');
@@ -1140,6 +1213,7 @@ $('panes').addEventListener('click', function (ev) {
 $('panes').addEventListener('pointerdown', function (ev) {
   var el = ev.target.closest('.row, .card');
   if (!el || !el.__item || ev.target.closest('[data-act]')) return;
+  if (Date.now() < suppressClickUntil) return;  // this touch only stopped a gliding list
   press = {
     x: ev.clientX,
     y: ev.clientY,
@@ -1159,23 +1233,60 @@ document.addEventListener('contextmenu', function (ev) {
   if (el && el.__item) { cancelPress(); openMenu(el.__item); }
 });
 
-// Mouse drag scrolling (touch scrolls natively). A drag never counts as a tap.
+// Drag-to-scroll for touch and mouse alike, with momentum when the finger lets go.
+// iCUE's built-in browser does not scroll lists on touch by itself, so the widget
+// moves them (the CSS sets touch-action: none on scrollable areas). A drag never
+// counts as a tap.
 var drag = null;
+var glide = null;
+
+function stopGlide() { if (glide) { cancelAnimationFrame(glide.raf); glide = null; } }
+
+function startGlide(sc, horiz, v) {
+  stopGlide();
+  if (Math.abs(v) < 0.05) return;           // px per ms
+  var last = performance.now();
+  glide = { raf: 0 };
+  function step(now) {
+    var dt = Math.min(40, Math.max(0, now - last));
+    last = now;
+    v *= Math.pow(0.95, dt / 16);             // friction
+    var before = horiz ? sc.scrollLeft : sc.scrollTop;
+    if (horiz) sc.scrollLeft -= v * dt; else sc.scrollTop -= v * dt;
+    var after = horiz ? sc.scrollLeft : sc.scrollTop;
+    if (Math.abs(v) < 0.02 || before === after) { glide = null; return; }
+    glide.raf = requestAnimationFrame(step);
+  }
+  glide.raf = requestAnimationFrame(step);
+}
+
 document.addEventListener('pointerdown', function (ev) {
-  if (ev.pointerType === 'touch') return;
-  if (ev.target.closest('.bar, .slider')) return;
-  var sc = ev.target.closest('.scroll, .cards, .chips, .sheet-actions, .suggest');
+  if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+  var wasGliding = !!glide;
+  stopGlide();
+  if (ev.target.closest('.bar, .slider, .kb, .full')) return;
+  var sc = ev.target.closest('.scroll, .cards, .chips, .sheet-actions');
   if (!sc) return;
-  drag = { sc: sc, x: ev.clientX, y: ev.clientY, l: sc.scrollLeft, t: sc.scrollTop, horiz: sc.classList.contains('cards') || sc.classList.contains('chips'), moved: false };
+  drag = {
+    id: ev.pointerId, sc: sc, x: ev.clientX, y: ev.clientY, l: sc.scrollLeft, t: sc.scrollTop,
+    horiz: sc.classList.contains('cards') || sc.classList.contains('chips'), moved: false,
+    samples: [{ t: performance.now(), x: ev.clientX, y: ev.clientY }],
+  };
+  // A tap that only stops a gliding list should not also open what is under the finger.
+  if (wasGliding) { suppressClickUntil = Date.now() + 400; cancelPress(); }
 }, true);
+
 document.addEventListener('pointermove', function (ev) {
   if (press && Math.hypot(ev.clientX - press.x, ev.clientY - press.y) > 10) cancelPress();
-  if (!drag) return;
+  if (!drag || ev.pointerId !== drag.id) return;
+  if (ev.pointerType === 'mouse' && ev.buttons === 0) { drag = null; return; }
   var dx = ev.clientX - drag.x;
   var dy = ev.clientY - drag.y;
   if (!drag.moved) {
     if (Math.hypot(dx, dy) < 8) return;
     drag.moved = true;
+    cancelPress();
+    // A vertical swipe on a horizontal carousel scrolls the page around it.
     if (drag.horiz && Math.abs(dy) > Math.abs(dx)) {
       var outer = drag.sc.parentElement && drag.sc.parentElement.closest('.scroll');
       if (outer) { drag.sc = outer; drag.horiz = false; drag.t = outer.scrollTop; }
@@ -1183,14 +1294,30 @@ document.addEventListener('pointermove', function (ev) {
   }
   if (drag.horiz) drag.sc.scrollLeft = drag.l - dx;
   else drag.sc.scrollTop = drag.t - dy;
+  var now = performance.now();
+  drag.samples.push({ t: now, x: ev.clientX, y: ev.clientY });
+  while (drag.samples.length > 2 && now - drag.samples[0].t > 100) drag.samples.shift();
 }, true);
-document.addEventListener('pointerup', function () {
-  if (drag && drag.moved) suppressClickUntil = Date.now() + 80;
+
+function endDrag(ev, cancelled) {
+  if (!drag || (ev && ev.pointerId !== drag.id)) return;
+  var d = drag;
   drag = null;
-}, true);
+  if (!d.moved) return;
+  suppressClickUntil = Date.now() + 80;
+  if (cancelled) return;
+  var first = d.samples[0];
+  var last = d.samples[d.samples.length - 1];
+  var dt = last.t - first.t;
+  if (dt <= 0 || performance.now() - last.t > 80) return;  // finger rested before lifting
+  startGlide(d.sc, d.horiz, ((d.horiz ? last.x - first.x : last.y - first.y)) / dt);
+}
+document.addEventListener('pointerup', function (ev) { endDrag(ev, false); }, true);
+document.addEventListener('pointercancel', function (ev) { endDrag(ev, true); }, true);
 document.addEventListener('click', function (ev) {
   if (Date.now() < suppressClickUntil) { ev.stopPropagation(); ev.preventDefault(); }
 }, true);
+document.addEventListener('dragstart', function (ev) { ev.preventDefault(); });
 
 // ---------------------------------------------------------------- boot
 // A single false read of iCUE_initialized is a race, not proof this is a browser.

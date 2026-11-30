@@ -7,6 +7,7 @@
   <link rel="icon" type="image/svg+xml" href="resources/icon.svg" />
 
   <meta name="x-icue-property" content="startTab" data-label="tr('Start tab')" data-type="combobox" data-values="[{'key':'home','value':tr('Home')},{'key':'search','value':tr('Search')},{'key':'library','value':tr('Library')},{'key':'queue','value':tr('Queue')}]" data-default="'home'" />
+  <meta name="x-icue-property" content="fullHideDelay" data-label="tr('Hide full view controls after')" data-type="slider" data-default="3" data-min="1" data-max="10" data-step="1" data-unit-label="'s'" />
   <meta name="x-icue-property" content="artBackground" data-label="tr('Blurred cover as background')" data-type="switch" data-default="true" />
 
   <meta name="x-icue-property" content="language" data-label="tr('Language')" data-type="combobox" data-values="[{'key':'auto','value':tr('Automatic (Windows)')},{'key':'es','value':tr('Spanish')},{'key':'en','value':tr('English')}]" data-default="'auto'" />
@@ -17,7 +18,7 @@
 
   <script type="application/json" id="x-icue-groups">
   [
-    { "title": "'YTMusicEdge'", "properties": ["startTab", "artBackground"], "info": "tr('Needs the YTMusicEdge bridge running on the PC (port 47826) and the YTMusicEdge extension in Chrome.')" },
+    { "title": "'YTMusicEdge'", "properties": ["startTab", "fullHideDelay", "artBackground"], "info": "tr('Needs the YTMusicEdge bridge running on the PC (port 47826) and the YTMusicEdge extension in Chrome.')" },
     { "title": "tr('Personalization')", "properties": ["language", "textColor", "accentColor", "backgroundColor", "transparency"] }
   ]
   </script>
@@ -44,10 +45,10 @@
               <div class="now-artist" id="artist"></div>
             </div>
             <div class="now-rate">
-              <button class="icon-btn" id="btnDislike" type="button" aria-label="No me gusta" data-en-aria="Dislike">
+              <button class="icon-btn" id="btnDislike" data-ctl="dislike" type="button" aria-label="No me gusta" data-en-aria="Dislike">
                 <svg viewBox="0 0 24 24"><path d="M15 3H6c-.83 0-1.54.5-1.84 1.22l-3.02 7.05A2 2 0 0 0 1 12v2a2 2 0 0 0 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L9.83 23l6.59-6.59c.36-.36.58-.86.58-1.41V5a2 2 0 0 0-2-2zm4 0v12h4V3h-4z"/></svg>
               </button>
-              <button class="icon-btn" id="btnLike" type="button" aria-label="Me gusta" data-en-aria="Like">
+              <button class="icon-btn" id="btnLike" data-ctl="like" type="button" aria-label="Me gusta" data-en-aria="Like">
                 <svg viewBox="0 0 24 24"><path d="M1 21h4V9H1v12zm22-11a2 2 0 0 0-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10a2 2 0 0 0 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg>
               </button>
             </div>
@@ -60,26 +61,29 @@
           </div>
 
           <div class="now-controls">
-            <button class="icon-btn toggle" id="btnShuffle" type="button" aria-label="Aleatorio" data-en-aria="Shuffle">
+            <button class="icon-btn toggle" id="btnShuffle" data-ctl="shuffle" type="button" aria-label="Aleatorio" data-en-aria="Shuffle">
               <svg viewBox="0 0 24 24"><path d="M10.59 9.17 5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>
             </button>
-            <button class="icon-btn" id="btnPrev" type="button" aria-label="Anterior" data-en-aria="Previous">
+            <button class="icon-btn" id="btnPrev" data-ctl="prev" type="button" aria-label="Anterior" data-en-aria="Previous">
               <svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
             </button>
-            <button class="play-btn" id="btnPlay" type="button" aria-label="Reproducir" data-en-aria="Play">
+            <button class="play-btn" id="btnPlay" data-ctl="playPause" type="button" aria-label="Reproducir" data-en-aria="Play">
               <svg class="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
               <svg class="i-pause" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
             </button>
-            <button class="icon-btn" id="btnNext" type="button" aria-label="Siguiente" data-en-aria="Next">
+            <button class="icon-btn" id="btnNext" data-ctl="next" type="button" aria-label="Siguiente" data-en-aria="Next">
               <svg viewBox="0 0 24 24"><path d="m6 18 8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
             </button>
-            <button class="icon-btn toggle" id="btnRepeat" type="button" aria-label="Repetir" data-en-aria="Repeat">
+            <button class="icon-btn toggle" id="btnRepeat" data-ctl="repeat" type="button" aria-label="Repetir" data-en-aria="Repeat">
               <svg class="i-rep" viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>
               <svg class="i-rep1" viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4zm-4-2V9h-1l-2 1v1h1.5v4H13z"/></svg>
             </button>
           </div>
 
           <div class="now-volume">
+            <button class="icon-btn" id="btnFull" type="button" aria-label="Vista completa" data-en-aria="Full view">
+              <svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+            </button>
             <button class="icon-btn" id="btnVol" type="button" aria-label="Volumen" data-en-aria="Volume">
               <svg class="i-vol" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
               <svg class="i-mute" viewBox="0 0 24 24"><path d="M16.5 12A4.5 4.5 0 0 0 14 7.97v2.21l2.45 2.45c.03-.2.05-.41.05-.63zM19 12c0 .94-.2 1.82-.54 2.64l1.51 1.51A8.8 8.8 0 0 0 21 12c0-4.28-2.99-7.86-7-8.77v2.06A7 7 0 0 1 19 12zM4.27 3 3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06a8.99 8.99 0 0 0 3.69-1.81L19.73 21 21 19.73l-9-9zM12 4 9.91 6.09 12 8.18z"/></svg>
@@ -121,6 +125,44 @@
         <div class="panes" id="panes"></div>
         <div class="browser-msg" id="browserMsg" hidden></div>
       </section>
+    </div>
+
+    <!-- ============================================================ full view -->
+    <div class="full" id="full" hidden>
+      <div class="full-bg" id="fullBg" aria-hidden="true"></div>
+      <img class="full-art" id="fullArt" alt="" referrerpolicy="no-referrer" hidden />
+      <div class="art-empty" id="fullEmpty"><svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></div>
+      <div class="full-ui" id="fullUi">
+        <div class="full-bottom">
+          <div class="full-meta">
+            <div class="full-title" id="fullTitle"></div>
+            <div class="full-artist" id="fullArtist"></div>
+          </div>
+          <div class="full-progress">
+            <span class="time" id="fullCur">0:00</span>
+            <div class="bar" id="fullBar"><div class="bar-track"><div class="bar-fill"></div></div><div class="bar-knob"></div></div>
+            <span class="time" id="fullDur">0:00</span>
+          </div>
+          <div class="full-controls">
+            <div class="full-side">
+              <button class="icon-btn" data-ctl="like" type="button" aria-label="Me gusta" data-en-aria="Like"><svg viewBox="0 0 24 24"><path d="M1 21h4V9H1v12zm22-11a2 2 0 0 0-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10a2 2 0 0 0 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg></button>
+            </div>
+            <div class="full-center">
+              <button class="icon-btn toggle" data-ctl="shuffle" type="button" aria-label="Aleatorio" data-en-aria="Shuffle"><svg viewBox="0 0 24 24"><path d="M10.59 9.17 5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg></button>
+              <button class="icon-btn" data-ctl="prev" type="button" aria-label="Anterior" data-en-aria="Previous"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></button>
+              <button class="play-btn" data-ctl="playPause" type="button" aria-label="Reproducir" data-en-aria="Play">
+                <svg class="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                <svg class="i-pause" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+              </button>
+              <button class="icon-btn" data-ctl="next" type="button" aria-label="Siguiente" data-en-aria="Next"><svg viewBox="0 0 24 24"><path d="m6 18 8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg></button>
+              <button class="icon-btn toggle" data-ctl="repeat" type="button" aria-label="Repetir" data-en-aria="Repeat"><svg class="i-rep" viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg><svg class="i-rep1" viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4zm-4-2V9h-1l-2 1v1h1.5v4H13z"/></svg></button>
+            </div>
+            <div class="full-side end">
+              <button class="icon-btn" id="fullExit" type="button" aria-label="Salir de la vista completa" data-en-aria="Exit full view"><svg viewBox="0 0 24 24"><path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z"/></svg></button>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- ============================================================ overlays -->
