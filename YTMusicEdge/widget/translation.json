@@ -1,0 +1,46 @@
+{
+  "en": {
+    "translation": {
+      "Start tab": "Start tab",
+      "Home": "Home",
+      "Search": "Search",
+      "Library": "Library",
+      "Queue": "Queue",
+      "Blurred cover as background": "Blurred cover as background",
+      "Needs the YTMusicEdge bridge running on the PC (port 47826) and the YTMusicEdge extension in Chrome.": "Needs the YTMusicEdge bridge running on the PC (port 47826) and the YTMusicEdge extension in Chrome.",
+      "Personalization": "Personalization",
+      "Language": "Language",
+      "Automatic (Windows)": "Automatic (Windows)",
+      "Spanish": "Español",
+      "English": "English",
+      "Text color": "Text color",
+      "Accent color": "Accent color",
+      "Background color": "Background color",
+      "Background transparency": "Background transparency",
+      "Hide full view controls after": "Hide full view controls after",
+      "Lyrics": "Lyrics"
+    }
+  },
+  "es": {
+    "translation": {
+      "Start tab": "Pestaña inicial",
+      "Home": "Inicio",
+      "Search": "Buscar",
+      "Library": "Biblioteca",
+      "Queue": "Cola",
+      "Blurred cover as background": "Portada desenfocada de fondo",
+      "Needs the YTMusicEdge bridge running on the PC (port 47826) and the YTMusicEdge extension in Chrome.": "Necesita el puente YTMusicEdge abierto en el PC (puerto 47826) y la extensión YTMusicEdge en Chrome.",
+      "Personalization": "Personalización",
+      "Language": "Idioma",
+      "Automatic (Windows)": "Automático (Windows)",
+      "Spanish": "Español",
+      "English": "English",
+      "Text color": "Color del texto",
+      "Accent color": "Color de acento",
+      "Background color": "Color de fondo",
+      "Background transparency": "Transparencia del fondo",
+      "Hide full view controls after": "Ocultar los controles de la vista completa tras",
+      "Lyrics": "Letra"
+    }
+  }
+}
