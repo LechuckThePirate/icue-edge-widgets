@@ -124,7 +124,7 @@ function saveCurrent() {
   try {
     var data = JSON.parse(localStorage.getItem(storageKey()) || '{}');
     data.current = session ? {
-      game: session.game, start: session.start, lastSeen: session.lastSeen, cuts: session.cuts,
+      game: session.game, icon: session.icon, start: session.start, lastSeen: session.lastSeen, cuts: session.cuts,
       samples: session.samples, timeline: session.timeline,
     } : null;
     localStorage.setItem(storageKey(), JSON.stringify(data));
@@ -139,13 +139,65 @@ function loadCurrent() {
   } catch (e) { return null; }
 }
 
+// Per-game lifetime stats (hours played, average FPS), shown in the games library.
+// Keyed by the lowercased game name; a session only updates this once it ends.
+var MAX_SAVED_GAMES = 60;
+function loadGames() {
+  try { return JSON.parse(localStorage.getItem(storageKey()) || '{}').games || {}; } catch (e) { return {}; }
+}
+function saveGames() {
+  try {
+    var data = JSON.parse(localStorage.getItem(storageKey()) || '{}');
+    data.games = games;
+    localStorage.setItem(storageKey(), JSON.stringify(data));
+  } catch (e) { /* storage unavailable */ }
+}
+function gameKey(name) { return String(name || '').trim().toLowerCase(); }
+function gameAvg(g) { return g.totalSeconds > 0 ? g.sumFps / g.totalSeconds : 0; }
+function pruneGames() {
+  var keys = Object.keys(games);
+  if (keys.length <= MAX_SAVED_GAMES) return;
+  keys.sort(function (a, b) { return (games[a].lastPlayed || 0) - (games[b].lastPlayed || 0); });
+  while (keys.length > MAX_SAVED_GAMES) { delete games[keys.shift()]; }
+}
+// snap: a session snapshot (see snapshotOf). Folds it into that game's lifetime stats.
+function recordGameSession(snap) {
+  var key = gameKey(snap.game);
+  if (!key) return;
+  var g = games[key] || { name: snap.game, icon: '', totalSeconds: 0, sumFps: 0, sessions: 0, bestAvg: 0, lastPlayed: 0, recent: [] };
+  g.name = snap.game;
+  if (snap.icon) g.icon = snap.icon;
+  var secs = (snap.played || 0) / 1000;
+  g.totalSeconds += secs;
+  g.sumFps += (snap.avg || 0) * secs;
+  g.sessions += 1;
+  if (snap.avg > g.bestAvg) g.bestAvg = snap.avg;
+  g.lastPlayed = snap.end;
+  g.recent.push({ end: snap.end, avg: snap.avg });
+  if (g.recent.length > 20) g.recent.shift();
+  games[key] = g;
+  pruneGames();
+  saveGames();
+}
+
 // ---------------------------------------------------------------- FPS state
 var fpsPlugin = null;
 var curFps = 0;
 var available = false;
 var processName = '';
-var session = loadCurrent();  // { game, start, samples: [], timeline: [], lastSeen, cuts, paused }
+var session = loadCurrent();  // { game, icon, start, samples: [], timeline: [], lastSeen, cuts, paused }
 var lastSession = loadLastSession();
+var games = loadGames();      // key -> { name, icon, totalSeconds, sumFps, sessions, bestAvg, lastPlayed, recent }
+// Upgrading from a version with no games library yet: seed it with the last session,
+// so the first visit to "Games" isn't empty.
+if (!Object.keys(games).length && lastSession) recordGameSession(lastSession);
+
+// ---------------------------------------------------------------- view (live vs. games library)
+// "main" is the live/paused/last-session hero (as before). "library" lists every game
+// played with its hours and average FPS; "detail" drills into one game. Entering an
+// actual game session always forces the view back to "main".
+var viewMode = 'main';         // 'main' | 'library' | 'detail'
+var detailKey = '';
 
 function onFpsPluginReady() {
   var p = window.plugins && window.plugins.Fpsdataprovider;
@@ -187,11 +239,14 @@ function startFps(p) {
 // frames the foreground app really presents with Intel PresentMon and sends them
 // once per second; when that feed is alive it replaces iCUE's numbers.
 // ?port=NNNN in the page URL is only for development previews in a browser.
-var PM_URL = 'ws://127.0.0.1:' + ((location.search.match(/[?&]port=([0-9]+)/) || [])[1] || '47824');
-var pm = null;              // last {pid, exe, name, fps, measuring, ts}
+var PM_PORT = (location.search.match(/[?&]port=([0-9]+)/) || [])[1] || '47824';
+var PM_URL = 'ws://127.0.0.1:' + PM_PORT;
+var PM_HTTP = 'http://127.0.0.1:' + PM_PORT;
+var pm = null;              // last {pid, exe, name, fps, measuring, ts, icon}
 var pmReceivedAt = 0;
 var pmLastPositive = 0;
 var PM_HOLD_MS = 2500;      // an empty reading shorter than this does not pause the game
+var curIcon = '';           // icon URL of the current foreground game (from the bridge), or ''
 function pmFresh() { return pm && pm.measuring && Date.now() - pmReceivedAt < 2500; }
 
 function connectPm() {
@@ -209,7 +264,8 @@ function connectPm() {
     var now = Date.now();
     var name = String(d.name || d.exe || '');
     var fps = Number(d.fps) || 0;
-    if (name !== processName) { processName = name; pmLastPositive = 0; startWarmup(); }
+    if (name !== processName) { processName = name; pmLastPositive = 0; curIcon = ''; startWarmup(); }
+    if (d.icon) curIcon = PM_HTTP + String(d.icon);
     if (fps > 0) {
       // coming back after a real pause (not a one-off empty reading): warm up again
       if (!available && now - pmLastPositive > PM_HOLD_MS) startWarmup();
@@ -284,6 +340,7 @@ var switchCandidate = null;       // { game, since }
 function tick() {
   var now = Date.now();
   var playing = isPlaying();
+  if (playing && viewMode !== 'main') viewMode = 'main';   // browsing stats never hides a live game
   if (session && available && (warming() || isGlitch(curFps))) {
     session.lastSeen = now;              // still in the game: keep the session alive
   }
@@ -299,13 +356,14 @@ function tick() {
     var game = processName || L('Juego', 'Game');
     switchCandidate = null;
     if (!session) {
-      session = { game: game, start: now, samples: [], timeline: [], lastSeen: now, cuts: 0 };
+      session = { game: game, icon: curIcon, start: now, samples: [], timeline: [], lastSeen: now, cuts: 0 };
     } else if (session.paused) {
       session.timeline.push(null);       // mark the cut
       session.cuts++;
     }
     session.paused = false;
     session.lastSeen = now;
+    if (curIcon) session.icon = curIcon;
     if (session.samples.length < MAX_SESSION_SAMPLES) {
       session.samples.push(curFps);
       session.timeline.push(curFps);
@@ -328,6 +386,7 @@ function snapshotOf(s) {
   var st = statsOf(s.samples);
   return {
     game: s.game,
+    icon: s.icon || '',
     start: s.start,
     end: s.lastSeen,
     played: s.samples.length * 1000,
@@ -346,6 +405,7 @@ function saveSnapshot() {
 
 function endSession() {
   if (!session) return;
+  if (session.samples.length >= MIN_SAVED_SAMPLES) recordGameSession(snapshotOf(session));
   saveSnapshot();
   session = null;
   saveCurrent();
@@ -474,6 +534,15 @@ function fmtDuration(ms) {
   return sec + ' s';
 }
 
+// Compact total playtime for a game tile ("12 h", "3.5 h", "40 min"): fmtDuration's
+// own format ("12 h 30 min") is too wide for the small tiles in the games library.
+function fmtHoursShort(ms) {
+  var h = ms / 3600000;
+  if (h >= 10) return Math.round(h) + ' h';
+  if (h >= 1) return (Math.round(h * 10) / 10) + ' h';
+  return Math.round(ms / 60000) + ' ' + L('min', 'min');
+}
+
 function fmtAgo(ts) {
   var m = Math.round((Date.now() - ts) / 60000);
   if (m < 1) return L('ahora mismo', 'just now');
@@ -565,6 +634,9 @@ function renderSystem() {
 
 function render() {
   var body = document.body;
+  body.dataset.view = viewMode;
+  $('libraryView').setAttribute('aria-hidden', viewMode === 'library' ? 'false' : 'true');
+  $('detailView').setAttribute('aria-hidden', viewMode === 'detail' ? 'false' : 'true');
   var playing = !!session && isPlaying();
   var paused = !!session && !playing;
   var showLast = !session && lastSession && prop('showLastSession', true) !== false;
@@ -601,6 +673,73 @@ function render() {
     renderStats(null);
   }
   renderSystem();
+}
+
+// ---------------------------------------------------------------- games library / detail
+function escapeHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+// A rounded tile with the game's own icon, or its initial letter when there is none yet
+// (no bridge, or the icon is still being extracted in the background).
+function iconHtml(g, cls) {
+  if (g.icon) return '<div class="' + cls + '"><img src="' + g.icon + '" alt="" /></div>';
+  return '<div class="' + cls + '">' + escapeHtml((g.name || '?').charAt(0).toUpperCase()) + '</div>';
+}
+function statCard(label, val) {
+  return '<div class="stat"><span class="stat-label">' + escapeHtml(label) + '</span><span class="stat-val">' + escapeHtml(val) + '</span></div>';
+}
+function trendHtml(recent) {
+  if (!recent || recent.length < 2) return '';
+  var max = 1;
+  recent.forEach(function (r) { if (r.avg > max) max = r.avg; });
+  var bars = recent.map(function (r) {
+    var h = Math.max(4, Math.round((r.avg / max) * 100));
+    return '<div class="trend-bar" data-level="' + levelOf(r.avg) + '" style="height:' + h + '%"></div>';
+  }).join('');
+  return '<div class="stat-label">' + L('Últimas partidas', 'Recent sessions') + '</div><div class="trend">' + bars + '</div>';
+}
+
+// Rebuilds the games grid. Called once when the library is opened, not on every
+// tick: the list only changes when a session ends, which recordGameSession() handles.
+function renderLibrary() {
+  var grid = $('gameGrid');
+  var keys = Object.keys(games);
+  keys.sort(function (a, b) { return (games[b].lastPlayed || 0) - (games[a].lastPlayed || 0); });
+  $('libraryEmpty').style.display = keys.length ? 'none' : '';
+  grid.innerHTML = keys.map(function (key) {
+    var g = games[key];
+    return '<div class="game-tile" data-key="' + escapeHtml(key) + '">' + iconHtml(g, 'tile-icon') +
+      '<span class="tile-name">' + escapeHtml(g.name) + '</span>' +
+      '<span class="tile-meta">' + escapeHtml(fmtHoursShort(g.totalSeconds * 1000)) +
+      ' · <span class="fps-chip" data-level="' + levelOf(gameAvg(g)) + '">' + Math.round(gameAvg(g)) + ' FPS</span></span></div>';
+  }).join('');
+  Array.prototype.forEach.call(grid.querySelectorAll('.game-tile'), function (tile) {
+    tile.addEventListener('click', function () {
+      detailKey = tile.dataset.key;
+      viewMode = 'detail';
+      renderDetail();
+      render();
+    });
+  });
+}
+
+function renderDetail() {
+  var g = games[detailKey];
+  if (!g) { viewMode = 'library'; renderLibrary(); return; }
+  setText('detailName', g.name);
+  var avg = gameAvg(g);
+  $('detailBody').innerHTML =
+    '<div class="detail-hero">' + iconHtml(g, 'detail-icon') +
+      '<div><span class="detail-fps" data-level="' + levelOf(avg) + '">' + Math.round(avg) + '</span>' +
+      '<span class="fps-unit">FPS</span><div class="stat-label">' + L('de media', 'average') + '</div></div></div>' +
+    '<div class="detail-stats">' +
+      statCard(L('Jugado', 'Played'), fmtDuration(g.totalSeconds * 1000)) +
+      statCard(L('Partidas', 'Sessions'), String(g.sessions)) +
+      statCard(L('Mejor media', 'Best average'), Math.round(g.bestAvg) + ' FPS') +
+      statCard(L('Última vez', 'Last played'), fmtAgo(g.lastPlayed)) +
+    '</div>' + trendHtml(g.recent);
 }
 
 // ---------------------------------------------------------------- browser demo
@@ -663,6 +802,21 @@ function bootCheck() {
   startFps(createMockFps());
   startSensors(createMockSensors());
 }
+// ---------------------------------------------------------------- view navigation
+$('homeBtn').addEventListener('click', function () {
+  if (viewMode === 'main') { viewMode = 'library'; renderLibrary(); } else { viewMode = 'main'; }
+  render();
+});
+$('libraryCloseBtn').addEventListener('click', function () {
+  viewMode = 'main';
+  render();
+});
+$('backBtn').addEventListener('click', function () {
+  viewMode = 'library';
+  renderLibrary();
+  render();
+});
+
 applyStyles();
 render();
 translatePage();

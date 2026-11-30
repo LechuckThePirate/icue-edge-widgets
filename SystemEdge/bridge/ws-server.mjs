@@ -90,10 +90,11 @@ class WsClient extends EventEmitter {
  * Connections whose Origin is a web site (http/https) are rejected, so a random
  * web page open in a browser cannot control Discord through the bridge.
  */
-export function createWsServer({ port, onConnection, log }) {
+export function createWsServer({ port, onConnection, onHttp, log }) {
   const server = http.createServer((req, res) => {
+    if (onHttp && onHttp(req, res)) return;
     res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
-    res.end('DiscordEdge bridge OK\n');
+    res.end('bridge OK\n');
   });
 
   server.on('upgrade', (req, socket) => {

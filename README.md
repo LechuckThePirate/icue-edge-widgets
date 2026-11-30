@@ -9,7 +9,7 @@ Widgets de iCUE para la pantalla táctil **CORSAIR XENEON EDGE**. Son widgets HT
 | [**DiscordEdge**](DiscordEdge/) | Micro y sonido, quién habla, volumen por persona, cambiar de canal de voz, menciones y DMs | Puente DiscordEdge + una app de Discord propia |
 | [**HardwareEdge**](HardwareEdge/) | Temperatura, carga y ventiladores de CPU y GPU, hotspot y temperaturas secundarias | Nada: usa los sensores de iCUE |
 | [**SystemEdge**](SystemEdge/) | RAM (uso, frecuencia, latencias y programas que más gastan) y discos (lectura, escritura y temperatura) | Puente SystemEdge |
-| [**FpsEdge**](FpsEdge/) | FPS reales del juego, media, 1 % bajo y gráfica de la sesión, además de temperatura y carga de GPU y CPU | Puente SystemEdge (recomendado) |
+| [**FpsEdge**](FpsEdge/) | FPS reales del juego, media, 1 % bajo y gráfica de la sesión, temperatura y carga de GPU y CPU, y una biblioteca con las horas y la media de FPS de cada juego | Puente SystemEdge (recomendado) |
 | [**MixerEdge**](MixerEdge/) | Volumen y nivel por aplicación, salida de audio distinta para cada app, ocultar y reordenar apps | Puente MixerEdge |
 | [**YTMusicEdge**](YTMusicEdge/) | YouTube Music: reproductor, inicio, búsqueda con teclado en pantalla, biblioteca, páginas de artista y álbum, y la cola | Puente YTMusicEdge + extensión de Chrome |
 

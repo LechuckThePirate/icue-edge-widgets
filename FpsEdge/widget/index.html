@@ -41,6 +41,9 @@
         <div class="game">
           <span class="live-dot" id="liveDot"></span>
           <span class="game-name" id="gameName" data-en="Waiting for a game">Esperando un juego</span>
+          <button class="icon-btn home-btn" id="homeBtn" type="button" aria-label="Juegos" data-en-aria="Games">
+            <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+          </button>
         </div>
         <div class="fps-big"><span class="fps-num" id="fpsNum">--</span><span class="fps-unit">FPS</span></div>
         <div class="hero-sub" id="heroSub"></div>
@@ -76,6 +79,27 @@
         <div class="chip"><span class="chip-label">CPU</span><span class="chip-val" id="cpuLoad">--</span><span class="chip-val dim" id="cpuTemp"></span></div>
       </section>
     </div>
+
+    <section class="overlay" id="libraryView" aria-hidden="true">
+      <div class="overlay-head">
+        <button class="icon-btn close-btn" id="libraryCloseBtn" type="button" aria-label="Cerrar" data-en-aria="Close">
+          <svg viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+        <span class="overlay-title" data-en="Games">Juegos</span>
+      </div>
+      <div class="game-grid" id="gameGrid"></div>
+      <div class="empty-hint" id="libraryEmpty" data-en="Play something to start building stats">Juega algo para empezar a acumular estadísticas</div>
+    </section>
+
+    <section class="overlay" id="detailView" aria-hidden="true">
+      <div class="overlay-head">
+        <button class="icon-btn back-btn" id="backBtn" type="button" aria-label="Atrás" data-en-aria="Back">
+          <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+        </button>
+        <span class="overlay-title" id="detailName"></span>
+      </div>
+      <div class="detail-body" id="detailBody"></div>
+    </section>
   </div>
 
   <script src="scripts/widget.js"></script>
