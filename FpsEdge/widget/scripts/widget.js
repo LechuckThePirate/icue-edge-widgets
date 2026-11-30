@@ -715,14 +715,6 @@ function renderLibrary() {
       '<span class="tile-meta">' + escapeHtml(fmtHoursShort(g.totalSeconds * 1000)) +
       ' · <span class="fps-chip" data-level="' + levelOf(gameAvg(g)) + '">' + Math.round(gameAvg(g)) + ' FPS</span></span></div>';
   }).join('');
-  Array.prototype.forEach.call(grid.querySelectorAll('.game-tile'), function (tile) {
-    tile.addEventListener('click', function () {
-      detailKey = tile.dataset.key;
-      viewMode = 'detail';
-      renderDetail();
-      render();
-    });
-  });
 }
 
 function renderDetail() {
@@ -803,18 +795,36 @@ function bootCheck() {
   startSensors(createMockSensors());
 }
 // ---------------------------------------------------------------- view navigation
-$('homeBtn').addEventListener('click', function () {
-  if (viewMode === 'main') { viewMode = 'library'; renderLibrary(); } else { viewMode = 'main'; }
-  render();
-});
-$('libraryCloseBtn').addEventListener('click', function () {
-  viewMode = 'main';
-  render();
-});
-$('backBtn').addEventListener('click', function () {
-  viewMode = 'library';
-  renderLibrary();
-  render();
+// Delegated on document (not bound to the buttons themselves): fires correctly however
+// and whenever the touch/click arrives at the element, rather than depending on each
+// button already existing in the DOM at the moment this script attaches listeners.
+function hasAncestorId(el, id) {
+  while (el) { if (el.id === id) return true; el = el.parentElement; }
+  return false;
+}
+function ancestorWithClass(el, cls) {
+  while (el) { if (el.classList && el.classList.contains(cls)) return el; el = el.parentElement; }
+  return null;
+}
+document.addEventListener('click', function (ev) {
+  var t = ev.target;
+  var tile;
+  if (hasAncestorId(t, 'homeBtn')) {
+    if (viewMode === 'main') { viewMode = 'library'; renderLibrary(); } else { viewMode = 'main'; }
+    render();
+  } else if (hasAncestorId(t, 'libraryCloseBtn')) {
+    viewMode = 'main';
+    render();
+  } else if (hasAncestorId(t, 'backBtn')) {
+    viewMode = 'library';
+    renderLibrary();
+    render();
+  } else if ((tile = ancestorWithClass(t, 'game-tile'))) {
+    detailKey = tile.dataset.key;
+    viewMode = 'detail';
+    renderDetail();
+    render();
+  }
 });
 
 applyStyles();
