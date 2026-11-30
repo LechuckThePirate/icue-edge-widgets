@@ -138,6 +138,8 @@ var ICON = {
   open: '<svg viewBox="0 0 24 24"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>',
   artist: '<svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>',
   album: '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 14.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-5.5a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>',
+  shuffle: '<svg viewBox="0 0 24 24"><path d="M10.59 9.17 5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>',
+  radio: '<svg viewBox="0 0 24 24"><path d="M3.24 6.15C2.51 6.43 2 7.17 2 8v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8c0-1.11-.89-2-2-2H8.3l8.26-3.34L15.88 1 3.24 6.15zM7 20a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm13-8h-2v-2h-2v2H4V8h16v4z"/></svg>',
   remove: '<svg viewBox="0 0 24 24"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>',
   search: '<svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>',
   history: '<svg viewBox="0 0 24 24"><path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6a7 7 0 1 1 2.05 4.95l-1.42 1.42A9 9 0 1 0 13 3zm-1 5v5l4.25 2.52.77-1.28-3.52-2.09V8H12z"/></svg>',
@@ -1019,6 +1021,16 @@ function pageHeader(hd) {
     p.appendChild(h('span', '', L('Reproducir', 'Play')));
     p.addEventListener('click', function () { playEndpoint(hd.play); });
     acts.appendChild(p);
+    // Album and playlist headers carry no shuffle action of their own; YouTube Music's
+    // "Shuffle play" is the same request for any list, with these params.
+    var shuffleEp = hd.shuffle || (!hd.round && playlistIdOf(hd.play)
+      ? { watchPlaylistEndpoint: { playlistId: playlistIdOf(hd.play), params: 'wAEB8gECKAE%3D' } } : null);
+    if (shuffleEp) {
+      var sh = button('pill ghost', ICON.shuffle);
+      sh.appendChild(h('span', '', L('Aleatorio', 'Shuffle')));
+      sh.addEventListener('click', function () { playEndpoint(shuffleEp); });
+      acts.appendChild(sh);
+    }
     var pl = playlistIdOf(hd.play);
     if (pl && !hd.round && ps && ps.canEditQueue !== false) {
       var q = button('pill ghost', ICON.add);
@@ -1359,6 +1371,8 @@ function openMenu(it) {
   } else {
     if (it.browse && it.kind !== 'song') acts.push({ icon: ICON.open, label: L('Abrir', 'Open'), fn: function () { openBrowse(it.browse, it.title); } });
     if (it.play) acts.push({ icon: ICON.play, label: it.kind === 'artist' ? L('Reproducir radio', 'Play radio') : L('Reproducir', 'Play'), fn: function () { playEndpoint(it.play); } });
+    if (it.shuffle) acts.push({ icon: ICON.shuffle, label: L('Reproducción aleatoria', 'Shuffle play'), fn: function () { playEndpoint(it.shuffle); } });
+    if (it.radio && it.kind !== 'artist') acts.push({ icon: ICON.radio, label: it.kind === 'song' ? L('Iniciar radio', 'Start radio') : L('Iniciar mix', 'Start mix'), fn: function () { playEndpoint(it.radio); } });
     if (canQueue && (it.videoId || it.playlistId)) {
       var target = it.videoId ? { videoId: it.videoId } : { playlistId: it.playlistId };
       acts.push({ icon: ICON.next, label: L('Reproducir a continuación', 'Play next'), fn: function () { enqueue(target, true); } });

@@ -171,6 +171,9 @@
       };
     }
     if (!it || !it.title || (!it.browse && !it.play)) return null;
+    // YouTube Music's own "Shuffle play" and "Start mix / radio" from the item's menu.
+    it.shuffle = menuPlay(r, 'MUSIC_SHUFFLE');
+    it.radio = menuPlay(r, 'MIX');
     // Songs and videos only play; artists, albums and playlists open a page.
     it.kind = it.browse ? it.browse.kind : 'song';
     const w = it.play && it.play.watchEndpoint;
@@ -231,7 +234,20 @@
       thumb: thumbOf(v.thumbnail, 400) || thumbOf(v.foregroundThumbnail, 400) || thumbOf(v, 400),
       round,
       play: playOf(v.buttons) || playOf(v.playButton) || playOf(v.startRadioButton) || playOf(v),
+      shuffle: menuPlay(v, 'MUSIC_SHUFFLE'),
+      radio: menuPlay(v, 'MIX'),
     });
+  }
+
+  // A play action from an item's or header's own menu, picked by its icon
+  // (MUSIC_SHUFFLE = "Shuffle play", MIX = "Start mix" / "Start radio").
+  function menuPlay(r, iconType) {
+    const menu = r && ((r.menu && r.menu.menuRenderer) || findKey(r, 'menuRenderer'));
+    for (const i of (menu && menu.items) || []) {
+      const m = i.menuNavigationItemRenderer;
+      if (m && m.icon && m.icon.iconType === iconType) return cleanPlay(m.navigationEndpoint);
+    }
+    return null;
   }
 
   function parsePage(json) {

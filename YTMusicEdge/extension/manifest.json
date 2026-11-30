@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "YTMusicEdge",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Connects YouTube Music to the YTMusicEdge widget for the CORSAIR XENEON EDGE through a local bridge (127.0.0.1:47826).",
   "minimum_chrome_version": "116",
   "background": { "service_worker": "background.js" },
