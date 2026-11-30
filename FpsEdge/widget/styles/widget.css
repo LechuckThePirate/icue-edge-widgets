@@ -69,12 +69,12 @@ body[data-mode="live"] .live-dot { background: var(--bad); box-shadow: 0 0 0 0 r
 
 .icon-btn {
   flex: none;
-  width: calc(var(--u) * 6.5);
-  height: calc(var(--u) * 6.5);
-  padding: calc(var(--u) * 1.4);
+  width: calc(var(--u) * 11);
+  height: calc(var(--u) * 11);
+  padding: calc(var(--u) * 2.4);
   border: none;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--accent-color) 30%, rgba(255, 255, 255, 0.12));
   color: var(--text-color);
   display: flex;
   align-items: center;
@@ -82,7 +82,7 @@ body[data-mode="live"] .live-dot { background: var(--bad); box-shadow: 0 0 0 0 r
   cursor: pointer;
 }
 .icon-btn svg { width: 100%; height: 100%; fill: currentColor; }
-.icon-btn:active { background: rgba(255, 255, 255, 0.18); }
+.icon-btn:active { background: color-mix(in srgb, var(--accent-color) 50%, rgba(255, 255, 255, 0.12)); }
 .home-btn { margin-left: auto; }
 body[data-mode="live"] .home-btn { display: none; }
 
