@@ -130,13 +130,28 @@ function saveCurrent() {
     localStorage.setItem(storageKey(), JSON.stringify(data));
   } catch (e) { /* storage unavailable */ }
 }
+// A stored session whose game was last seen more than SESSION_END_MS ago ended while the
+// widget wasn't running (iCUE or the PC was closed): it is recorded now instead of lost.
 function loadCurrent() {
-  try {
-    var c = JSON.parse(localStorage.getItem(storageKey()) || '{}').current;
-    if (!c || !Array.isArray(c.samples) || Date.now() - c.lastSeen > SESSION_END_MS) return null;
+  var data;
+  try { data = JSON.parse(localStorage.getItem(storageKey()) || '{}'); } catch (e) { return null; }
+  var c = data.current;
+  if (!c || !Array.isArray(c.samples)) return null;
+  if (Date.now() - c.lastSeen <= SESSION_END_MS) {
     c.paused = true;               // resumes (with a cut) when the game is back in front
     return c;
-  } catch (e) { return null; }
+  }
+  if (c.samples.length >= MIN_SAVED_SAMPLES) {
+    lastSession = snapshotOf(c);
+    saveLastSession(lastSession);
+    recordGameSession(lastSession);
+  }
+  try {
+    data = JSON.parse(localStorage.getItem(storageKey()) || '{}');
+    data.current = null;
+    localStorage.setItem(storageKey(), JSON.stringify(data));
+  } catch (e) { /* storage unavailable */ }
+  return null;
 }
 
 // Per-game lifetime stats (hours played, average FPS), shown in the games library.
@@ -160,24 +175,41 @@ function pruneGames() {
   keys.sort(function (a, b) { return (games[a].lastPlayed || 0) - (games[b].lastPlayed || 0); });
   while (keys.length > MAX_SAVED_GAMES) { delete games[keys.shift()]; }
 }
-// snap: a session snapshot (see snapshotOf). Folds it into that game's lifetime stats.
+// Returns a game's stats with one more session (a snapshot, see snapshotOf) folded in.
+// g is left untouched, so this also serves to preview the session still in progress.
+function foldSession(g, snap) {
+  var out = g ? {
+    name: g.name, icon: g.icon, totalSeconds: g.totalSeconds, sumFps: g.sumFps, sessions: g.sessions,
+    bestAvg: g.bestAvg, lastPlayed: g.lastPlayed, recent: g.recent.slice(),
+  } : { name: snap.game, icon: '', totalSeconds: 0, sumFps: 0, sessions: 0, bestAvg: 0, lastPlayed: 0, recent: [] };
+  out.name = snap.game;
+  if (snap.icon) out.icon = snap.icon;
+  var secs = (snap.played || 0) / 1000;
+  out.totalSeconds += secs;
+  out.sumFps += (snap.avg || 0) * secs;
+  out.sessions += 1;
+  if (snap.avg > out.bestAvg) out.bestAvg = snap.avg;
+  out.lastPlayed = snap.end;
+  out.recent.push({ end: snap.end, avg: snap.avg });
+  if (out.recent.length > 20) out.recent.shift();
+  return out;
+}
 function recordGameSession(snap) {
   var key = gameKey(snap.game);
   if (!key) return;
-  var g = games[key] || { name: snap.game, icon: '', totalSeconds: 0, sumFps: 0, sessions: 0, bestAvg: 0, lastPlayed: 0, recent: [] };
-  g.name = snap.game;
-  if (snap.icon) g.icon = snap.icon;
-  var secs = (snap.played || 0) / 1000;
-  g.totalSeconds += secs;
-  g.sumFps += (snap.avg || 0) * secs;
-  g.sessions += 1;
-  if (snap.avg > g.bestAvg) g.bestAvg = snap.avg;
-  g.lastPlayed = snap.end;
-  g.recent.push({ end: snap.end, avg: snap.avg });
-  if (g.recent.length > 20) g.recent.shift();
-  games[key] = g;
+  games[key] = foldSession(games[key], snap);
   pruneGames();
   saveGames();
+}
+// What the library shows: the saved stats plus the session in progress (or paused),
+// which only gets saved into them when it ends.
+function libraryGames() {
+  var key = session && session.samples.length >= MIN_SAVED_SAMPLES ? gameKey(session.game) : '';
+  if (!key) return games;
+  var view = {};
+  Object.keys(games).forEach(function (k) { view[k] = games[k]; });
+  view[key] = foldSession(games[key], snapshotOf(session));
+  return view;
 }
 
 // ---------------------------------------------------------------- FPS state
@@ -185,12 +217,15 @@ var fpsPlugin = null;
 var curFps = 0;
 var available = false;
 var processName = '';
-var session = loadCurrent();  // { game, icon, start, samples: [], timeline: [], lastSeen, cuts, paused }
 var lastSession = loadLastSession();
 var games = loadGames();      // key -> { name, icon, totalSeconds, sumFps, sessions, bestAvg, lastPlayed, recent }
-// Upgrading from a version with no games library yet: seed it with the last session,
-// so the first visit to "Games" isn't empty.
-if (!Object.keys(games).length && lastSession) recordGameSession(lastSession);
+var session = loadCurrent();  // { game, icon, start, samples: [], timeline: [], lastSeen, cuts, paused }
+// Upgrading from a version with no games library yet: seed it with the last session, so the
+// first visit to "Games" isn't empty. Not when that snapshot is of the session still going
+// on (it is saved periodically): that one gets recorded when it ends.
+if (!Object.keys(games).length && lastSession && !(session && session.start === lastSession.start)) {
+  recordGameSession(lastSession);
+}
 
 // ---------------------------------------------------------------- view (live vs. games library)
 // "main" is the live/paused/last-session hero (as before). "library" lists every game
@@ -701,15 +736,16 @@ function trendHtml(recent) {
   return '<div class="stat-label">' + L('Últimas partidas', 'Recent sessions') + '</div><div class="trend">' + bars + '</div>';
 }
 
-// Rebuilds the games grid. Called once when the library is opened, not on every
-// tick: the list only changes when a session ends, which recordGameSession() handles.
+// Rebuilds the games grid. Called when the library is opened, not on every tick
+// (live play always switches back to the main view anyway).
 function renderLibrary() {
   var grid = $('gameGrid');
-  var keys = Object.keys(games);
-  keys.sort(function (a, b) { return (games[b].lastPlayed || 0) - (games[a].lastPlayed || 0); });
+  var all = libraryGames();
+  var keys = Object.keys(all);
+  keys.sort(function (a, b) { return (all[b].lastPlayed || 0) - (all[a].lastPlayed || 0); });
   $('libraryEmpty').style.display = keys.length ? 'none' : '';
   grid.innerHTML = keys.map(function (key) {
-    var g = games[key];
+    var g = all[key];
     return '<div class="game-tile" data-key="' + escapeHtml(key) + '">' + iconHtml(g, 'tile-icon') +
       '<span class="tile-name">' + escapeHtml(g.name) + '</span>' +
       '<span class="tile-meta">' + escapeHtml(fmtHoursShort(g.totalSeconds * 1000)) +
@@ -718,7 +754,7 @@ function renderLibrary() {
 }
 
 function renderDetail() {
-  var g = games[detailKey];
+  var g = libraryGames()[detailKey];
   if (!g) { viewMode = 'library'; renderLibrary(); return; }
   setText('detailName', g.name);
   var avg = gameAvg(g);
