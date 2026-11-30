@@ -106,6 +106,16 @@ powershell -ExecutionPolicy Bypass -File MixerEdge\bridge\install-autostart.ps1
 
 To send each app to a different audio output, MixerEdge uses the same internal Windows interface as **Settings → System → Sound → Volume mixer**.
 
+#### Chrome apps in their own window
+
+Windows sees all of Chrome's sound as a single app: apps installed from Chrome (YouTube Music, Outlook…) are mixed with the tabs in the "Google Chrome" row. With the `MixerEdge/extension` extension, every Chrome app that opens in its own window shows up as one more row, with its name and icon, right after Google Chrome:
+
+1. Open `chrome://extensions`, turn on **Developer mode** and click **Load unpacked**.
+2. Pick the `MixerEdge\extension` folder.
+3. Open the Chrome app. Apps that were already open show up right away.
+
+Volume and mute are applied inside the app itself, so there are limits: it can't get a different audio output (it uses Google Chrome's), the level meter only shows when that app is the only thing playing in Chrome, and the "Google Chrome" row still controls all of Chrome at once. The extension asks for access to all websites because it has to reach whichever app it is.
+
 ### YTMusicEdge
 
 Besides the bridge it needs the Chrome extension in `YTMusicEdge/extension`. The steps are in [YTMusicEdge/README.en.md](YTMusicEdge/README.en.md).

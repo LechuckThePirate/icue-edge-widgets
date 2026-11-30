@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "MixerEdge Chrome Apps",
+  "version": "1.0.0",
+  "description": "Gives each Chrome app that runs in its own window its own volume and mute in the MixerEdge widget for the CORSAIR XENEON EDGE (bridge on 127.0.0.1:47825).",
+  "minimum_chrome_version": "116",
+  "background": { "service_worker": "background.js" },
+  "permissions": ["tabs", "scripting", "storage", "alarms", "favicon"],
+  "host_permissions": ["<all_urls>"],
+  "icons": { "128": "icon128.png" }
+}

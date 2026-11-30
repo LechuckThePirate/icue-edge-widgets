@@ -106,6 +106,16 @@ powershell -ExecutionPolicy Bypass -File MixerEdge\bridge\install-autostart.ps1
 
 Para mandar cada app a una salida de audio distinta, MixerEdge usa la misma interfaz interna de Windows que la página **Configuración → Sistema → Sonido → Mezclador de volumen**.
 
+#### Apps de Chrome con ventana propia
+
+Windows ve todo el sonido de Chrome como una sola app: las apps instaladas desde Chrome (YouTube Music, Outlook…) se mezclan con las pestañas en la fila «Google Chrome». Con la extensión `MixerEdge/extension` cada app de Chrome que se abre en su propia ventana sale como una fila más, con su nombre e icono, justo después de Google Chrome:
+
+1. Abre `chrome://extensions`, activa el **Modo de desarrollador** y pulsa **Cargar descomprimida**.
+2. Elige la carpeta `MixerEdge\extension`.
+3. Abre la app de Chrome. Las que ya estaban abiertas aparecen al momento.
+
+El volumen y el silencio se aplican dentro de la propia app, así que hay límites: no se le puede dar una salida de audio distinta (usa la de Google Chrome), el medidor de nivel solo se ve cuando esa app es lo único que suena en Chrome, y la fila «Google Chrome» sigue controlando todo Chrome a la vez. La extensión pide acceso a todas las webs porque tiene que entrar en la app que sea.
+
 ### YTMusicEdge
 
 Además del puente necesita la extensión de Chrome de `YTMusicEdge/extension`. Los pasos están en [YTMusicEdge/README.md](YTMusicEdge/README.md).

@@ -434,7 +434,9 @@ function renderDevices() {
     return '<button type="button" class="dev-opt' + ((ch.dev || '') === o.id ? ' current' : '') + '" data-id="' + escapeHtml(o.id) + '">' +
       ICON_OUT + '<span class="dev-name">' + escapeHtml(o.name) + (o.sub ? '<small>' + escapeHtml(o.sub) + '</small>' : '') + '</span></button>';
   }).join('');
-  if (!routable) html = '<div class="dev-note">' + L('Esta app no permite elegir otra salida de audio.', 'This app can\'t use a different audio output.') + '</div>';
+  if (!routable) html = '<div class="dev-note">' + (ch.chromeApp
+    ? L('Las apps de Chrome suenan por la misma salida que Google Chrome. Cámbiala en la fila de Google Chrome.', 'Chrome apps play through the same output as Google Chrome. Change it on the Google Chrome row.')
+    : L('Esta app no permite elegir otra salida de audio.', 'This app can\'t use a different audio output.')) + '</div>';
   var list = $('devList');
   if (list.dataset.h !== html) {
     list.dataset.h = html;

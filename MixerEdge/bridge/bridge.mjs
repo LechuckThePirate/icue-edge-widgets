@@ -1,10 +1,13 @@
 // MixerEdge bridge: per-app volume, mute and output device for the MixerEdge
 // iCUE widget. Talks to the Windows mixer through mixer.ps1 / mixer.cs and serves
 // ws://127.0.0.1:47825 plus the app icons at http://127.0.0.1:47825/icon/<file>.
+// The "MixerEdge Chrome Apps" extension also connects here (hello with role "chrome")
+// and adds the Chrome apps that run in their own window as separate rows.
 import os from 'node:os';
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
+import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createWsServer } from './ws-server.mjs';
@@ -45,15 +48,101 @@ function prettyDevice(name) {
     .trim();
 }
 
+let helperApps = [];
+
 function applyHelper(d) {
+  helperApps = (d.apps || []).map((a) => ({ ...a, icon: a.icon ? `/icon/${encodeURIComponent(a.icon)}` : '' }));
   state = {
     ready: true,
     master: d.master || state.master,
     devices: (d.devices || [])
       .filter((x) => !/steam streaming/i.test(x.name))
       .map((x) => ({ id: x.id, name: prettyDevice(x.name) })),
-    apps: (d.apps || []).map((a) => ({ ...a, icon: a.icon ? `/icon/${encodeURIComponent(a.icon)}` : '' })),
+    apps: composeApps(),
   };
+  broadcast();
+}
+
+// ---------------------------------------------------------------- Chrome apps
+// Windows sees one audio session for all of Chrome. The extension reports the Chrome
+// apps open in their own window and sets their volume inside the page; they are shown
+// right after "Google Chrome". There is no level per app, so when exactly one Chrome
+// app (and nothing else in Chrome) is making sound, it gets Chrome's level meter.
+let chromeClient = null;
+let chromeApps = [];          // [{ key, name, audible, vol, mute, icon }]
+let chromeOtherAudible = false;
+const iconVersions = {};      // key -> bumped whenever the extension sends a new icon
+
+function iconFile(key) {
+  return 'chromeapp-' + crypto.createHash('sha1').update(key).digest('hex').slice(0, 16) + '.png';
+}
+
+function onChromeApps(msg) {
+  const list = Array.isArray(msg.apps) ? msg.apps : [];
+  chromeOtherAudible = !!msg.otherAudible;
+  chromeApps = list.filter((a) => a && /^chromeapp:https?:\/\//.test(String(a.key))).map((a) => {
+    const key = String(a.key);
+    const file = iconFile(key);
+    // the extension sends each icon once per connection; a new one gets a new URL
+    if (typeof a.icon === 'string' && a.icon.length < 500000) {
+      try {
+        fs.writeFileSync(path.join(ICON_DIR, file), Buffer.from(a.icon, 'base64'));
+        iconVersions[key] = (iconVersions[key] || 0) + 1;
+      } catch { /* ignore */ }
+    }
+    const hasIcon = !!iconVersions[key] || fs.existsSync(path.join(ICON_DIR, file));
+    return {
+      key,
+      name: String(a.name || key.replace(/^chromeapp:https?:\/\//, '')).slice(0, 60),
+      audible: !!a.audible,
+      vol: Math.max(0, Math.min(1, Number(a.vol) || 0)),
+      mute: !!a.mute,
+      icon: hasIcon ? `/icon/${file}?v=${iconVersions[key] || 0}` : '',
+    };
+  });
+  state.apps = composeApps();
+  broadcast();
+}
+
+function composeApps() {
+  if (!chromeApps.length) return helperApps;
+  const chrome = helperApps.find((a) => a.key === 'chrome.exe');
+  const audible = chromeApps.filter((a) => a.audible);
+  const soloPeak = chrome && audible.length === 1 && !chromeOtherAudible ? chrome.peak : 0;
+  const rows = chromeApps.map((a) => ({
+    key: a.key,
+    name: a.name,
+    vol: a.vol,
+    mute: a.mute,
+    peak: a.audible && !a.mute ? soloPeak : 0,
+    active: a.audible,
+    icon: a.icon,
+    dev: chrome ? chrome.dev : '',
+    routable: false,
+    chromeApp: true,
+  }));
+  const out = helperApps.slice();
+  const at = out.findIndex((a) => a.key === 'chrome.exe');
+  out.splice(at < 0 ? out.length : at + 1, 0, ...rows);
+  return out;
+}
+
+function chromeCommand(msg, key) {
+  const a = chromeApps.find((x) => x.key === key);
+  if (!a || !chromeClient) return;
+  if (msg.cmd === 'vol') {
+    const v = Math.max(0, Math.min(1, Number(msg.v)));
+    if (!Number.isFinite(v)) return;
+    a.vol = v;
+    a.mute = false;
+    chromeClient.send(JSON.stringify({ cmd: 'vol', key, v }));
+  } else if (msg.cmd === 'mute') {
+    a.mute = !!msg.m;
+    chromeClient.send(JSON.stringify({ cmd: 'mute', key, m: a.mute }));
+  } else {
+    return;
+  }
+  state.apps = composeApps();
   broadcast();
 }
 
@@ -97,6 +186,7 @@ function handleCommand(msg) {
   const key = String(msg.key || '');
   if (!key) return;
   if (DEMO) return demoCommand(msg, key);
+  if (key.startsWith('chromeapp:')) return chromeCommand(msg, key);
   if (msg.cmd === 'vol') {
     const v = Math.max(0, Math.min(1, Number(msg.v)));
     if (Number.isFinite(v)) sendToHelper({ cmd: 'vol', key, v });
@@ -168,9 +258,30 @@ const server = createWsServer({
     client.on('message', (text) => {
       let msg;
       try { msg = JSON.parse(text); } catch { return; }
-      if (msg && typeof msg.cmd === 'string') handleCommand(msg);
+      if (!msg) return;
+      if (msg.type === 'hello' && msg.role === 'chrome') {
+        clients.delete(client);
+        if (chromeClient && chromeClient !== client) chromeClient.close();
+        chromeClient = client;
+        log(`Extensión MixerEdge Chrome Apps conectada (v${String(msg.version || '?').slice(0, 20)})`);
+        return;
+      }
+      if (client === chromeClient) {
+        if (msg.type === 'chromeApps') onChromeApps(msg);
+        return;
+      }
+      if (typeof msg.cmd === 'string') handleCommand(msg);
     });
-    client.on('close', () => clients.delete(client));
+    client.on('close', () => {
+      clients.delete(client);
+      if (client === chromeClient) {
+        chromeClient = null;
+        chromeApps = [];
+        state.apps = composeApps();
+        broadcast();
+        log('Extensión MixerEdge Chrome Apps desconectada');
+      }
+    });
   },
 });
 
