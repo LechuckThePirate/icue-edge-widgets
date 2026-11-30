@@ -60,18 +60,50 @@ function applyHelper(d) {
       .map((x) => ({ id: x.id, name: prettyDevice(x.name) })),
     apps: composeApps(),
   };
+  takeOverChromeSession();
   broadcast();
 }
 
 // ---------------------------------------------------------------- Chrome apps
 // Windows sees one audio session for all of Chrome. The extension reports the Chrome
 // apps open in their own window and sets their volume inside the page; they are shown
-// right after "Google Chrome". There is no level per app, so when exactly one Chrome
-// app (and nothing else in Chrome) is making sound, it gets Chrome's level meter.
+// right after "Google Chrome". There is no level per app, so every Chrome row that is
+// making sound shows Chrome's overall level.
 let chromeClient = null;
 let chromeApps = [];          // [{ key, name, audible, vol, mute, icon }]
 let chromeOtherAudible = false;
 const iconVersions = {};      // key -> bumped whenever the extension sends a new icon
+// Volume of Chrome's normal tabs, applied in the pages by the extension. While the
+// extension is connected the "Google Chrome" row controls this and Chrome's Windows
+// session stays at 100 %, so the row no longer turns the Chrome apps down as well.
+let chromeTabs = null;        // { vol, mute } or null (extension absent or too old)
+let lastTakeOver = 0;
+
+const tabsControlled = () => !!(chromeClient && chromeTabs);
+
+function takeOverChromeSession() {
+  if (!tabsControlled() || Date.now() - lastTakeOver < 1000) return;
+  const c = helperApps.find((a) => a.key === 'chrome.exe');
+  if (!c || (c.vol >= 0.995 && !c.mute)) return;
+  // Chrome's Windows volume was changed (in Windows' own mixer, or before the extension
+  // was there): it becomes the tabs volume, and the session goes back to 100 %.
+  lastTakeOver = Date.now();
+  if (c.vol < 0.995) chromeTabs.vol = Math.round(c.vol * 100) / 100;
+  if (c.mute) chromeTabs.mute = true;
+  chromeClient.send(JSON.stringify({ cmd: 'vol', key: 'chrome.exe', v: chromeTabs.vol, keepMute: true }));
+  chromeClient.send(JSON.stringify({ cmd: 'mute', key: 'chrome.exe', m: chromeTabs.mute }));
+  sendToHelper({ cmd: 'vol', key: 'chrome.exe', v: 1 });
+  sendToHelper({ cmd: 'mute', key: 'chrome.exe', m: false });
+  log(`Volumen de Chrome pasado a las pestañas: ${Math.round(chromeTabs.vol * 100)} %${chromeTabs.mute ? ' (silenciado)' : ''}`);
+}
+
+// Without the extension, Chrome's tabs go back to being controlled by Windows.
+function releaseChromeSession() {
+  if (!chromeTabs) return;
+  sendToHelper({ cmd: 'vol', key: 'chrome.exe', v: chromeTabs.vol });
+  sendToHelper({ cmd: 'mute', key: 'chrome.exe', m: chromeTabs.mute });
+  chromeTabs = null;
+}
 
 function iconFile(key) {
   return 'chromeapp-' + crypto.createHash('sha1').update(key).digest('hex').slice(0, 16) + '.png';
@@ -80,6 +112,10 @@ function iconFile(key) {
 function onChromeApps(msg) {
   const list = Array.isArray(msg.apps) ? msg.apps : [];
   chromeOtherAudible = !!msg.otherAudible;
+  if (msg.chrome && typeof msg.chrome === 'object') {
+    chromeTabs = { vol: Math.max(0, Math.min(1, Number(msg.chrome.vol))), mute: !!msg.chrome.mute };
+    if (!Number.isFinite(chromeTabs.vol)) chromeTabs.vol = 1;
+  }
   chromeApps = list.filter((a) => a && /^chromeapp:https?:\/\//.test(String(a.key))).map((a) => {
     const key = String(a.key);
     const file = iconFile(key);
@@ -100,31 +136,57 @@ function onChromeApps(msg) {
       icon: hasIcon ? `/icon/${file}?v=${iconVersions[key] || 0}` : '',
     };
   });
+  takeOverChromeSession();
   state.apps = composeApps();
   broadcast();
 }
 
 function composeApps() {
-  if (!chromeApps.length) return helperApps;
+  if (!chromeApps.length && !tabsControlled()) return helperApps;
   const chrome = helperApps.find((a) => a.key === 'chrome.exe');
-  const audible = chromeApps.filter((a) => a.audible);
-  const soloPeak = chrome && audible.length === 1 && !chromeOtherAudible ? chrome.peak : 0;
+  // Windows measures all of Chrome as one, so every Chrome row that is playing (an app,
+  // or the normal tabs) shows that same level; rows that are silent or muted stay empty.
+  const sharedPeak = chrome ? chrome.peak : 0;
+  // The Chrome row shows the tabs' own volume; its meter only moves when a normal tab
+  // is playing.
+  const base = !tabsControlled() ? helperApps : helperApps.map((a) => (a.key !== 'chrome.exe' ? a : {
+    ...a,
+    vol: chromeTabs.vol,
+    mute: chromeTabs.mute,
+    peak: chromeOtherAudible && !chromeTabs.mute ? a.peak : 0,
+    active: chromeOtherAudible,
+  }));
   const rows = chromeApps.map((a) => ({
     key: a.key,
     name: a.name,
     vol: a.vol,
     mute: a.mute,
-    peak: a.audible && !a.mute ? soloPeak : 0,
+    peak: a.audible && !a.mute ? sharedPeak : 0,
     active: a.audible,
     icon: a.icon,
     dev: chrome ? chrome.dev : '',
     routable: false,
     chromeApp: true,
   }));
-  const out = helperApps.slice();
+  const out = base.slice();
   const at = out.findIndex((a) => a.key === 'chrome.exe');
   out.splice(at < 0 ? out.length : at + 1, 0, ...rows);
   return out;
+}
+
+function chromeTabsCommand(msg) {
+  if (msg.cmd === 'vol') {
+    const v = Math.max(0, Math.min(1, Number(msg.v)));
+    if (!Number.isFinite(v)) return;
+    chromeTabs.vol = v;
+    chromeTabs.mute = false;
+    chromeClient.send(JSON.stringify({ cmd: 'vol', key: 'chrome.exe', v }));
+  } else {
+    chromeTabs.mute = !!msg.m;
+    chromeClient.send(JSON.stringify({ cmd: 'mute', key: 'chrome.exe', m: chromeTabs.mute }));
+  }
+  state.apps = composeApps();
+  broadcast();
 }
 
 function chromeCommand(msg, key) {
@@ -187,6 +249,7 @@ function handleCommand(msg) {
   if (!key) return;
   if (DEMO) return demoCommand(msg, key);
   if (key.startsWith('chromeapp:')) return chromeCommand(msg, key);
+  if (key === 'chrome.exe' && tabsControlled() && (msg.cmd === 'vol' || msg.cmd === 'mute')) return chromeTabsCommand(msg);
   if (msg.cmd === 'vol') {
     const v = Math.max(0, Math.min(1, Number(msg.v)));
     if (Number.isFinite(v)) sendToHelper({ cmd: 'vol', key, v });
@@ -277,6 +340,7 @@ const server = createWsServer({
       if (client === chromeClient) {
         chromeClient = null;
         chromeApps = [];
+        releaseChromeSession();
         state.apps = composeApps();
         broadcast();
         log('Extensión MixerEdge Chrome Apps desconectada');

@@ -114,7 +114,7 @@ Windows ve todo el sonido de Chrome como una sola app: las apps instaladas desde
 2. Elige la carpeta `MixerEdge\extension`.
 3. Abre la app de Chrome. Las que ya estaban abiertas aparecen al momento.
 
-El volumen y el silencio se aplican dentro de la propia app, así que hay límites: no se le puede dar una salida de audio distinta (usa la de Google Chrome), el medidor de nivel solo se ve cuando esa app es lo único que suena en Chrome, y la fila «Google Chrome» sigue controlando todo Chrome a la vez. La extensión pide acceso a todas las webs porque tiene que entrar en la app que sea.
+El volumen y el silencio se aplican dentro de las propias páginas: cada app de Chrome lleva el suyo y las pestañas normales llevan el de la fila «Google Chrome», mientras el volumen de Chrome en Windows se queda al 100 %. Así la fila de Chrome no baja también las apps. Hay límites: una app no puede tener una salida de audio distinta (usa la de Google Chrome), y como Windows mide Chrome entero, todas las filas de Chrome que están sonando muestran el mismo nivel, el de todo Chrome. Si cambias el volumen de Chrome en el mezclador de Windows, pasa a ser el de las pestañas. Sin la extensión, Chrome vuelve a controlarse desde Windows como siempre. La extensión pide acceso a todas las webs porque el volumen de las pestañas se aplica dentro de cada página.
 
 ### YTMusicEdge
 

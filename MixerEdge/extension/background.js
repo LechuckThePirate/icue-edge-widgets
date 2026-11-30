@@ -1,20 +1,25 @@
 // MixerEdge Chrome apps: lists the Chrome apps that run in their own window (installed
 // web apps such as YouTube Music) and gives each one its own volume and mute in the
-// MixerEdge widget. Windows only sees one audio session for all of Chrome, so the
-// volume is applied inside each app's page (volume-agent.js).
+// MixerEdge widget. Windows only sees one audio session for all of Chrome, so volume
+// is applied inside the pages (volume-agent.js): app windows get their app's volume and
+// normal tabs get the "Google Chrome" row's volume, while the bridge keeps Chrome's
+// Windows volume at 100 %. That way the Chrome row no longer turns the apps down too.
 // Talks to the MixerEdge bridge on ws://127.0.0.1:47825.
 const BRIDGE_URL = 'ws://127.0.0.1:47825';
 const VERSION = chrome.runtime.getManifest().version;
 const RETRY_MS = 3000;
+const CHROME = 'chrome.exe';     // settings key of the normal tabs (the Google Chrome row)
 
 let ws = null;
 let wsOpen = false;
 let retryTimer = null;
 let scanTimer = null;
 let apps = new Map();          // key -> { key, origin, url, tabs: [], audible }
+let normalTabs = [];           // http(s) tabs outside app windows
 let otherAudible = false;      // a normal Chrome tab is making sound
 let settings = null;           // key -> { vol, mute }   (chrome.storage.local)
 let meta = null;               // key -> { name, icon }  (chrome.storage.local)
+const known = new Set();       // tab ids already prepared
 const iconsSent = new Set();   // keys whose icon this bridge connection already has
 const describing = new Set();
 
@@ -29,7 +34,7 @@ const save = () => chrome.storage.local.set({ settings, meta });
 const conf = (key) => settings[key] || { vol: 1, mute: false };
 const factorOf = (key) => (conf(key).mute ? 0 : conf(key).vol);
 
-// ------------------------------------------------------------ app windows
+// ------------------------------------------------------------ windows and tabs
 function originOf(url) {
   try { const u = new URL(url); return /^https?:$/.test(u.protocol) ? u.origin : ''; } catch { return ''; }
 }
@@ -38,32 +43,33 @@ async function scan() {
   await load();
   const wins = await chrome.windows.getAll({ populate: true });
   const found = new Map();
+  const normal = [];
   let other = false;
   for (const w of wins) {
     for (const t of w.tabs || []) {
       const url = t.url || t.pendingUrl || '';
       const origin = originOf(url);
-      if (w.type === 'app' && origin) {
+      if (!origin) continue;
+      if (w.type === 'app') {
         const key = 'chromeapp:' + origin;
         let a = found.get(key);
         if (!a) { a = { key, origin, url, tabs: [], audible: false }; found.set(key, a); }
         a.tabs.push(t.id);
         if (t.audible) a.audible = true;
-      } else if (t.audible) {
-        other = true;
+      } else {
+        normal.push(t.id);
+        if (t.audible) other = true;
       }
     }
   }
-  const known = new Set();
-  for (const a of apps.values()) for (const id of a.tabs) known.add(id);
   const fresh = [...found.keys()].filter((k) => !apps.has(k));
   apps = found;
+  normalTabs = normal;
   otherAudible = other;
-  for (const k of fresh) {
-    register(apps.get(k).origin);
-    if (!meta[k] || !meta[k].icon) describe(apps.get(k));
-  }
-  for (const a of apps.values()) for (const id of a.tabs) if (!known.has(id)) prepareTab(id, a.key);
+  for (const k of fresh) if (!meta[k] || !meta[k].icon) describe(apps.get(k));
+  // tabs seen for the first time: apps always, normal tabs only when Chrome is not at 100 %
+  for (const a of apps.values()) for (const id of a.tabs) if (!known.has(id)) { known.add(id); prepareTab(id, a.key); }
+  for (const id of normalTabs) if (!known.has(id)) { known.add(id); if (factorOf(CHROME) !== 1) prepareTab(id, CHROME); }
   push();
 }
 
@@ -72,23 +78,28 @@ function scheduleScan() {
   scanTimer = setTimeout(() => { scan().catch(() => {}); }, 150);
 }
 
-// Runs the volume agent before the app's own scripts on future loads of that site.
-async function register(origin) {
-  const id = 'app-' + origin.replace(/[^a-z0-9]/gi, '_');
+function keyOfTab(tabId) {
+  for (const a of apps.values()) if (a.tabs.includes(tabId)) return a.key;
+  return normalTabs.includes(tabId) ? CHROME : '';
+}
+
+// Runs the volume agent before every site's own scripts, so audio created at load time
+// is covered too. At 100 % it changes nothing.
+async function registerAgent() {
   try {
-    const existing = await chrome.scripting.getRegisteredContentScripts({ ids: [id] });
+    const existing = await chrome.scripting.getRegisteredContentScripts({ ids: ['all-tabs'] });
     if (existing.length) return;
     await chrome.scripting.registerContentScripts([{
-      id, matches: [origin + '/*'], js: ['volume-agent.js'], runAt: 'document_start', world: 'MAIN', allFrames: true, persistAcrossSessions: true,
+      id: 'all-tabs', matches: ['http://*/*', 'https://*/*'], js: ['volume-agent.js'], runAt: 'document_start', world: 'MAIN', allFrames: true, persistAcrossSessions: true,
     }]);
-  } catch { /* unusual origin (port, IP): the tab still gets the agent below */ }
+  } catch { /* tabs still get the agent when their volume changes */ }
 }
 
 // Injects the agent into an open tab (if it is not there yet) and applies the volume.
 async function prepareTab(tabId, key) {
   try {
     await chrome.scripting.executeScript({ target: { tabId, allFrames: true }, world: 'MAIN', files: ['volume-agent.js'], injectImmediately: true });
-  } catch { /* page not scriptable yet */ }
+  } catch { /* page not scriptable */ }
   setTabVolume(tabId, factorOf(key));
 }
 
@@ -102,7 +113,8 @@ function setTabVolume(tabId, f) {
   }).catch(() => {});
 }
 
-function applyApp(key) {
+function applyKey(key) {
+  if (key === CHROME) { for (const id of normalTabs) prepareTab(id, CHROME); return; }
   const a = apps.get(key);
   if (a) for (const id of a.tabs) setTabVolume(id, factorOf(key));
 }
@@ -166,26 +178,26 @@ function push() {
     if (m.icon && !iconsSent.has(a.key)) { out.icon = m.icon; iconsSent.add(a.key); }
     return out;
   });
-  ws.send(JSON.stringify({ type: 'chromeApps', apps: list, otherAudible }));
+  ws.send(JSON.stringify({ type: 'chromeApps', apps: list, otherAudible, chrome: conf(CHROME) }));
 }
 
 async function onCommand(msg) {
   await load();
   const key = String(msg.key || '');
-  if (!apps.has(key)) return;
+  if (key !== CHROME && !apps.has(key)) return;
   const c = { ...conf(key) };
   if (msg.cmd === 'vol') {
     const v = Number(msg.v);
     if (!(v >= 0 && v <= 1)) return;
     c.vol = v;
-    c.mute = false;
+    if (!msg.keepMute) c.mute = false;
   } else if (msg.cmd === 'mute') {
     c.mute = !!msg.m;
   } else {
     return;
   }
   settings[key] = c;
-  applyApp(key);
+  applyKey(key);
   push();
   save();
 }
@@ -200,7 +212,7 @@ function connect() {
   sock.onopen = () => {
     wsOpen = true;
     iconsSent.clear();
-    sock.send(JSON.stringify({ type: 'hello', role: 'chrome', version: VERSION }));
+    sock.send(JSON.stringify({ type: 'hello', role: 'chrome', version: VERSION, tabsVolume: true }));
     scan().catch(() => {});
   };
   sock.onmessage = (ev) => {
@@ -218,14 +230,15 @@ function connect() {
 // ------------------------------------------------------------ events
 chrome.windows.onCreated.addListener(scheduleScan);
 chrome.windows.onRemoved.addListener(scheduleScan);
-chrome.tabs.onRemoved.addListener(scheduleScan);
+chrome.tabs.onRemoved.addListener((tabId) => { known.delete(tabId); scheduleScan(); });
 chrome.tabs.onAttached.addListener(scheduleScan);
 chrome.tabs.onDetached.addListener(scheduleScan);
 chrome.tabs.onUpdated.addListener((tabId, info) => {
   if ('audible' in info || info.url) scheduleScan();
-  // a new document in an app window needs its volume again
+  // a new document needs its volume again (normal tabs only if Chrome is not at 100 %)
   if (info.status === 'loading' || info.status === 'complete') {
-    for (const a of apps.values()) if (a.tabs.includes(tabId)) prepareTab(tabId, a.key);
+    const key = keyOfTab(tabId);
+    if (key && (key !== CHROME || factorOf(CHROME) !== 1)) prepareTab(tabId, key);
   }
 });
 
@@ -233,8 +246,19 @@ chrome.tabs.onUpdated.addListener((tabId, info) => {
 chrome.alarms.create('mixeredge-keepalive', { periodInMinutes: 0.5 });
 chrome.alarms.onAlarm.addListener(() => { connect(); if (wsOpen) { ws.send('{"type":"ping"}'); scheduleScan(); } });
 chrome.runtime.onStartup.addListener(() => { connect(); scheduleScan(); });
-chrome.runtime.onInstalled.addListener(() => { connect(); scheduleScan(); });
+chrome.runtime.onInstalled.addListener(async () => {
+  // the old per-site registrations are replaced by the one for all tabs
+  try {
+    const old = await chrome.scripting.getRegisteredContentScripts();
+    const ids = old.map((s) => s.id).filter((id) => id.startsWith('app-'));
+    if (ids.length) await chrome.scripting.unregisterContentScripts({ ids });
+  } catch { /* nothing to clean */ }
+  registerAgent();
+  connect();
+  scheduleScan();
+});
 setInterval(() => { if (wsOpen) ws.send('{"type":"ping"}'); }, 20000);
 
+registerAgent();
 connect();
 scheduleScan();
