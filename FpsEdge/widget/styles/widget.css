@@ -278,3 +278,27 @@ body[data-view="detail"] #detailView { display: flex; }
 .trend-bar[data-level="good"] { background: var(--good); }
 .trend-bar[data-level="warn"] { background: var(--warn); }
 .trend-bar[data-level="bad"] { background: var(--bad); }
+
+/* S-H, S-V: square tiles would be tiny, so each game is a row (icon, then name and data) */
+@media (min-aspect-ratio: 3/2) and (max-height: 450px) {
+  .game-grid { grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 68), 1fr)); gap: calc(var(--u) * 2.5); }
+  .game-tile {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: calc(var(--u) * 3);
+    row-gap: calc(var(--u) * 0.6);
+    align-items: center;
+    text-align: left;
+    padding: calc(var(--u) * 2.5);
+  }
+  .tile-icon { grid-row: span 2; width: calc(var(--u) * 15); height: calc(var(--u) * 15); font-size: calc(var(--u) * 7); }
+  .tile-name { font-size: var(--font-body); align-self: end; }
+  .tile-meta { font-size: var(--font-small); align-self: start; }
+
+  /* detail: average FPS on the left, the stats and recent sessions on the right */
+  .detail-body { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; column-gap: calc(var(--u) * 5); row-gap: calc(var(--u) * 2); }
+  .detail-hero { grid-row: 1 / span 3; align-self: start; }
+  .detail-body > :not(.detail-hero) { grid-column: 2; }
+  .detail-icon { width: calc(var(--u) * 14); height: calc(var(--u) * 14); font-size: calc(var(--u) * 7); }
+  .detail-fps { font-size: calc(var(--u) * 24); line-height: 1; }
+}
