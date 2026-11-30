@@ -74,6 +74,7 @@ export function createDemo({ en, onState, onQueue }) {
   const albumItem = (a) => ({
     kind: 'album', title: a.title, subtitle: `${L('Álbum', 'Album')} • ${a.artist.name} • ${a.year}`, thumb: a.thumb,
     browse: { browseId: a.id, kind: 'album' }, play: { watchEndpoint: { videoId: a.songs[0].id, playlistId: a.id } }, playlistId: a.id,
+    shuffle: { watchPlaylistEndpoint: { playlistId: a.id, params: 'shuffle' } }, radio: { watchPlaylistEndpoint: { playlistId: 'RD' + a.artist.id } },
     links: [artistLink(a.artist)],
   });
   const artistItem = (a) => ({
@@ -83,6 +84,7 @@ export function createDemo({ en, onState, onQueue }) {
   const playlistItem = (p) => ({
     kind: 'playlist', title: p.title, subtitle: `${p.auto ? L('Lista automática', 'Auto playlist') : L('Playlist', 'Playlist')} • ${p.songs.length} ` + L('canciones', 'songs'),
     thumb: p.thumb, browse: { browseId: 'VL' + p.id, kind: 'playlist' }, play: { watchEndpoint: { videoId: p.songs[0].id, playlistId: p.id } }, playlistId: p.id, links: [],
+    shuffle: { watchPlaylistEndpoint: { playlistId: p.id, params: 'shuffle' } },
   });
 
   // ------------------------------------------------------------ pages
@@ -288,6 +290,10 @@ export function createDemo({ en, onState, onQueue }) {
     const list = w.playlistId && listFor(w.playlistId);
     if (list) {
       queue = list;
+      if (w.params === 'shuffle') {
+        for (let i = queue.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [queue[i], queue[j]] = [queue[j], queue[i]]; }
+        st.shuffle = true;
+      }
       const i = w.videoId ? queue.findIndex((s) => s.id === w.videoId) : 0;
       go(i < 0 ? 0 : i);
       return;
