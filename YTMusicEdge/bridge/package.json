@@ -1,0 +1,13 @@
+{
+  "name": "ytmusic-edge-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Puente local entre la extensión YTMusicEdge de Chrome (YouTube Music) y el widget YTMusicEdge de iCUE para la Xeneon Edge",
+  "type": "module",
+  "main": "bridge.mjs",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node bridge.mjs",
+    "demo": "node bridge.mjs --demo"
+  }
+}

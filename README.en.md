@@ -11,6 +11,7 @@ iCUE widgets for the **CORSAIR XENEON EDGE** touchscreen. They are HTML widgets 
 | [**SystemEdge**](SystemEdge/) | RAM (usage, frequency, timings and the programs using the most) and disks (read, write and temperature) | SystemEdge bridge |
 | [**FpsEdge**](FpsEdge/) | Real game FPS, average, 1 % low and a session graph, plus GPU and CPU temperature and load | SystemEdge bridge (recommended) |
 | [**MixerEdge**](MixerEdge/) | Per-app volume and level meter, a different audio output for each app, hide and reorder apps | MixerEdge bridge |
+| [**YTMusicEdge**](YTMusicEdge/) | YouTube Music: player, home, search with an on-screen keyboard, library, artist and album pages, and the queue | YTMusicEdge bridge + Chrome extension |
 
 The widgets are in **English and Spanish**. With the **Language** setting on "Automatic (Windows)", the default, they use Spanish when the Windows display language is Spanish and English otherwise. You can also pick the language by hand in each widget's settings. The setting names follow iCUE's language. Colours are changed in those same settings.
 
@@ -45,6 +46,7 @@ Xeneon Edge (iCUE widget)  <--  ws://127.0.0.1:PORT  -->  bridge (Node.js)  --> 
 | `DiscordEdge/bridge` | 47823 | Talks to the Discord desktop app over local RPC |
 | `SystemEdge/bridge` | 47824 | Reads RAM, disks and processes (PowerShell), and FPS with Intel PresentMon |
 | `MixerEdge/bridge` | 47825 | Controls the Windows mixer (Core Audio, in C# compiled on the fly) |
+| `YTMusicEdge/bridge` | 47826 | Links the widget with the Chrome extension that works inside YouTube Music |
 
 The bridges only listen on `127.0.0.1` and reject connections from web pages, so neither the network nor a website open in your browser can use them.
 
@@ -104,6 +106,14 @@ powershell -ExecutionPolicy Bypass -File MixerEdge\bridge\install-autostart.ps1
 
 To send each app to a different audio output, MixerEdge uses the same internal Windows interface as **Settings → System → Sound → Volume mixer**.
 
+### YTMusicEdge
+
+Besides the bridge it needs the Chrome extension in `YTMusicEdge/extension`. The steps are in [YTMusicEdge/README.en.md](YTMusicEdge/README.en.md).
+
+```powershell
+powershell -ExecutionPolicy Bypass -File YTMusicEdge\bridge\install-autostart.ps1
+```
+
 ## Development
 
 Each widget has `tools/dev-server.mjs`, which shows it in the browser at the size of an Edge slot. The Discord, System and Mixer bridges have a demo mode with sample data:
@@ -126,4 +136,4 @@ The `<head>` of `index.html` must be XML with ASCII characters only, otherwise i
 
 [MIT](LICENSE). PresentMon belongs to Intel and has its own MIT license; it is not included in the repository.
 
-This project is not affiliated with Corsair, Discord or Intel.
+This project is not affiliated with Corsair, Discord, Intel, Google or YouTube.
