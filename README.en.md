@@ -114,7 +114,7 @@ Windows sees all of Chrome's sound as a single app: apps installed from Chrome (
 2. Pick the `MixerEdge\extension` folder.
 3. Open the Chrome app. Apps that were already open show up right away.
 
-Volume and mute are applied inside the app itself, so there are limits: it can't get a different audio output (it uses Google Chrome's), the level meter only shows when that app is the only thing playing in Chrome, and the "Google Chrome" row still controls all of Chrome at once. The extension asks for access to all websites because it has to reach whichever app it is.
+Volume and mute are applied inside the pages themselves: each Chrome app has its own and normal tabs follow the "Google Chrome" row, while Chrome's Windows volume stays at 100 %. That way the Chrome row no longer turns the apps down too. There are limits: an app can't get a different audio output (it uses Google Chrome's), and since Windows measures Chrome as a whole, every Chrome row that is playing shows the same level, that of all of Chrome. If you change Chrome's volume in the Windows mixer, it becomes the tabs' volume. Without the extension, Chrome is controlled from Windows as before. The extension asks for access to all websites because the tabs' volume is applied inside each page.
 
 ### YTMusicEdge
 
