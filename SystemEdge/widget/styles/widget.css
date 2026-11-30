@@ -146,6 +146,13 @@ svg { display: block; }
 .proc-val small { font-weight: 500; opacity: 0.6; }
 .proc-pct { display: none; opacity: 0.5; text-align: right; font-variant-numeric: tabular-nums; }
 
+/* ------------------------------------------------------------ disks / programs flip */
+/* Only the short sizes flip (see their media query); elsewhere the back face is hidden. */
+.flip { min-width: 0; min-height: 0; display: flex; }
+.flip-inner { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; }
+.face { flex: 1; }
+.face-back, .flip-hint { display: none; }
+
 /* ------------------------------------------------------------ disks */
 .disks { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: calc(var(--u) * 1.6); overflow: hidden; }
 
@@ -208,6 +215,17 @@ svg { display: block; }
   .rate-r { display: none; }
   .disk.reading:not(.writing) .rate-r { display: flex; }
   .disk.reading:not(.writing) .rate-w { display: none; }
+
+  /* no room for the programs next to the gauge: they live on the back of the disks card */
+  .flip { perspective: calc(var(--u) * 300); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .flip-inner { transform-style: preserve-3d; transition: transform 0.5s ease; }
+  .face { position: absolute; inset: 0; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+  .face-back { display: flex; transform: rotateY(180deg); }
+  .flipped .flip-inner { transform: rotateY(180deg); }
+  .flip-hint { display: block; flex: none; margin-left: auto; width: calc(var(--u) * 5); height: calc(var(--u) * 5); fill: currentColor; opacity: 0.45; }
+  .apps-card .procs { display: flex; justify-content: space-evenly; }
+  .apps-card .proc { font-size: var(--font-body); }
+  .no-procs .flip-hint { display: none; }
 }
 
 /* ------------------------------------------------------------ L-H (1688x696), XL-H (2536x696): wide */

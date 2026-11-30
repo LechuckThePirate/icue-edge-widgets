@@ -51,10 +51,18 @@
         <div class="procs" id="procs"></div>
       </section>
 
-      <section class="card disks-card">
-        <div class="card-head"><span class="chip" data-en="DISKS">DISCOS</span><span class="sub-head" id="diskNote"></span></div>
-        <div class="disks" id="disks"></div>
-      </section>
+      <div class="flip" id="flip">
+        <div class="flip-inner">
+          <section class="card disks-card face face-front">
+            <div class="card-head"><span class="chip" data-en="DISKS">DISCOS</span><span class="sub-head" id="diskNote"></span><svg class="flip-hint" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.99 11 3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg></div>
+            <div class="disks" id="disks"></div>
+          </section>
+          <section class="card apps-card face face-back" aria-hidden="true">
+            <div class="card-head"><span class="chip" data-en="PROGRAMS">PROGRAMAS</span><span class="sub-head" data-en="by memory">por memoria</span><svg class="flip-hint" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.99 11 3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg></div>
+            <div class="procs" id="procsBack"></div>
+          </section>
+        </div>
+      </div>
     </div>
 
     <div class="message" id="message" hidden></div>
