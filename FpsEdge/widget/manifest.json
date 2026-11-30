@@ -14,9 +14,11 @@
   ],
   "supported_devices": [
     {
-      "type": "dashboard_lcd"
+      "type": "dashboard_lcd",
+      "features": ["sensor-screen"]
     }
   ],
+  "interactive": true,
   "required_plugins": [
     "widgetbuilder.fpsdataprovider:Fps:1.0",
     "widgetbuilder.sensorsdataprovider:Sensors:1.0"
