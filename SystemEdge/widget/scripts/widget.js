@@ -100,6 +100,7 @@ function applyStyles() {
   root.style.setProperty('--bg-opacity', clampRange(prop('transparency', 100), 0, 100, 100) / 100);
   document.body.classList.toggle('no-graphs', prop('showGraphs', true) === false);
   document.body.classList.toggle('no-procs', prop('showProcs', true) === false);
+  if (!canFlip()) setFlipped(false);
 }
 
 function onIcueDataUpdated() {
@@ -285,7 +286,7 @@ function renderProcs() {
   var list = (state.procs || []).slice(0, n);
   var max = list.length ? list[0].bytes : 1;
   var total = (state.ram && state.ram.total) || 1;
-  box.innerHTML = list.map(function (p) {
+  var html = list.map(function (p) {
     var w = Math.max(2, p.bytes / max * 100);
     return '<div class="proc">' +
       '<span class="proc-name">' + escapeHtml(p.name) + '</span>' +
@@ -294,7 +295,24 @@ function renderProcs() {
       '<span class="proc-pct">' + Math.round(p.bytes / total * 100) + '%</span>' +
     '</div>';
   }).join('');
+  box.innerHTML = html;
+  $('procsBack').innerHTML = html;
 }
+
+// ---------------------------------------------------------------- disks / programs flip
+// In the short sizes there is no room for the top programs next to the RAM gauge, so
+// tapping the disks card flips it over to show them, and tapping again flips it back.
+var SMALL_MQ = window.matchMedia('(min-aspect-ratio: 3/2) and (max-height: 450px)');
+function canFlip() { return SMALL_MQ.matches && prop('showProcs', true) !== false; }
+function setFlipped(on) {
+  var f = $('flip');
+  f.classList.toggle('flipped', on);
+  f.querySelector('.face-front').setAttribute('aria-hidden', on ? 'true' : 'false');
+  f.querySelector('.face-back').setAttribute('aria-hidden', on ? 'false' : 'true');
+}
+$('flip').addEventListener('click', function () {
+  if (canFlip()) setFlipped(!$('flip').classList.contains('flipped'));
+});
 
 var diskEls = {};
 
