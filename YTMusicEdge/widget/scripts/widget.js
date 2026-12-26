@@ -96,6 +96,8 @@ function applyStyles() {
   s.setProperty('--bg-color', typeof bg === 'string' ? bg : '#0b0b0f');
   s.setProperty('--bg-opacity', clampRange(prop('transparency', 100), 0, 100, 100) / 100);
   root.classList.toggle('art-on', prop('artBackground', true) !== false);
+  var fit = prop('fullFit', 'contain');
+  $('fullArt').style.objectFit = fit === 'cover' || fit === 'fill' ? fit : 'contain';
 }
 
 function onIcueDataUpdated() {

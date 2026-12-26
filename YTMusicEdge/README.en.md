@@ -59,6 +59,7 @@ In iCUE go to **Xeneon Edge → Widgets → ⊕**, pick `YTMusicEdge\build\ytmus
 ## Widget settings
 
 - **Start tab**: Home, Search, Library or Queue.
+- **Cover in full view**: whole (with blurred sides), zoom (crops) or stretch (distorts).
 - **Blurred cover as background**.
 - **Language**, text, accent and background colors, and transparency.
 

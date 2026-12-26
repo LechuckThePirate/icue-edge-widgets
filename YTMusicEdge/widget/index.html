@@ -7,6 +7,7 @@
   <link rel="icon" type="image/svg+xml" href="resources/icon.svg" />
 
   <meta name="x-icue-property" content="startTab" data-label="tr('Start tab')" data-type="combobox" data-values="[{'key':'home','value':tr('Home')},{'key':'search','value':tr('Search')},{'key':'library','value':tr('Library')},{'key':'queue','value':tr('Queue')},{'key':'lyrics','value':tr('Lyrics')}]" data-default="'home'" />
+  <meta name="x-icue-property" content="fullFit" data-label="tr('Cover in full view')" data-type="combobox" data-values="[{'key':'contain','value':tr('Whole (blurred sides)')},{'key':'cover','value':tr('Zoom (crops the edges)')},{'key':'fill','value':tr('Stretch (distorts)')}]" data-default="'contain'" />
   <meta name="x-icue-property" content="fullHideDelay" data-label="tr('Hide full view controls after')" data-type="slider" data-default="3" data-min="1" data-max="10" data-step="1" data-unit-label="'s'" />
   <meta name="x-icue-property" content="artBackground" data-label="tr('Blurred cover as background')" data-type="switch" data-default="true" />
 
@@ -18,7 +19,7 @@
 
   <script type="application/json" id="x-icue-groups">
   [
-    { "title": "'YTMusicEdge'", "properties": ["startTab", "fullHideDelay", "artBackground"], "info": "tr('Needs the YTMusicEdge bridge running on the PC (port 47826) and the YTMusicEdge extension in Chrome.')" },
+    { "title": "'YTMusicEdge'", "properties": ["startTab", "fullFit", "fullHideDelay", "artBackground"], "info": "tr('Needs the YTMusicEdge bridge running on the PC (port 47826) and the YTMusicEdge extension in Chrome.')" },
     { "title": "tr('Personalization')", "properties": ["language", "textColor", "accentColor", "backgroundColor", "transparency"] }
   ]
   </script>

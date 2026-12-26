@@ -59,6 +59,7 @@ En iCUE ve a **Xeneon Edge → Widgets → ⊕**, elige `YTMusicEdge\build\ytmus
 ## Ajustes del widget
 
 - **Pestaña inicial**: Inicio, Buscar, Biblioteca o Cola.
+- **Carátula en la vista completa**: entera (con bordes desenfocados), zoom (recorta) o estirar (deforma).
 - **Portada desenfocada de fondo**.
 - **Idioma**, colores del texto, de acento y de fondo, y transparencia.
 

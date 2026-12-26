@@ -636,7 +636,7 @@ img { -webkit-user-drag: none; }
 }
 .mini-fill { height: 100%; width: var(--v, 0%); background: var(--accent-color); }
 
-/* ------------------------------------------------------------ full view: the cover fills the widget,
+/* ------------------------------------------------------------ full view: the cover over its blurred copy,
    basic controls fade in on touch or mouse movement and hide again after a few seconds */
 .full { position: absolute; inset: 0; z-index: 15; overflow: hidden; background: #000; }
 .full:not(.ui-on) { cursor: none; }
@@ -647,11 +647,8 @@ img { -webkit-user-drag: none; }
   background-position: center;
   filter: blur(calc(var(--u) * 7)) saturate(1.4) brightness(0.55);
 }
-.full-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-/* Wide or tall slots would crop too much: show the whole cover over its blurred copy. */
-@media (min-aspect-ratio: 5/4), (max-aspect-ratio: 4/5) {
-  .full-art { object-fit: contain; }
-}
+/* whole cover by default, its blurred copy fills the rest; the "fullFit" setting can change object-fit */
+.full-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .full .art-empty svg { width: 30%; height: 30%; }
 
 .full-ui {
