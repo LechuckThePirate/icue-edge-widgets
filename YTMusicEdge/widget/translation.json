@@ -17,6 +17,10 @@
       "Accent color": "Accent color",
       "Background color": "Background color",
       "Background transparency": "Background transparency",
+      "Cover in full view": "Cover in full view",
+      "Whole (blurred sides)": "Whole (blurred sides)",
+      "Zoom (crops the edges)": "Zoom (crops the edges)",
+      "Stretch (distorts)": "Stretch (distorts)",
       "Hide full view controls after": "Hide full view controls after",
       "Lyrics": "Lyrics"
     }
@@ -39,6 +43,10 @@
       "Accent color": "Color de acento",
       "Background color": "Color de fondo",
       "Background transparency": "Transparencia del fondo",
+      "Cover in full view": "Carátula en la vista completa",
+      "Whole (blurred sides)": "Entera (bordes desenfocados)",
+      "Zoom (crops the edges)": "Zoom (recorta los bordes)",
+      "Stretch (distorts)": "Estirar (deforma)",
       "Hide full view controls after": "Ocultar los controles de la vista completa tras",
       "Lyrics": "Letra"
     }
